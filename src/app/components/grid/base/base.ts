@@ -59,6 +59,8 @@ export class Base implements OnInit {
 
     chamar: string;
 
+    protected minimoCaracteresPesquisa = 3;
+
     tipoMovimentacaoControl =
         new FormControl<TipoMovimentacao | null>(
             null,
@@ -143,7 +145,8 @@ export class Base implements OnInit {
                 size,
                 sort,
                 filtro,
-                this.outroId
+                this.outroId,
+                this.minimoCaracteresPesquisa
             )
             .subscribe((lista: any) => {
                 this.lista =

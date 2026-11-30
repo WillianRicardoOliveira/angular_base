@@ -1,0 +1,126 @@
+<app-cabecalho-pagina
+    [pagina]="pagina"
+    [descricao]="descricao"
+    [breadcrumb]="breadcrumb">
+</app-cabecalho-pagina>
+
+@if (isLista) {
+    <mat-form-field appearance="outline">
+        <mat-label>Situação</mat-label>
+        <mat-select
+            [value]="statusFiltro"
+            (selectionChange)="alterarSituacao($event.value)">
+            <mat-option value="ATIVO">Ativas</mat-option>
+            <mat-option value="INATIVO">Inativas</mat-option>
+        </mat-select>
+    </mat-form-field>
+
+    <app-grid
+        [totalRegistros]="totalRegistros"
+        [lista]="lista"
+        [coluna]="coluna"
+        [camposExibidos]="camposGrid"
+        [filtro]="filtroPesquisa"
+        [paginacao]="paginacao"
+        [placeholderPesquisa]="'Pesquisar por nome...'"
+        [ariaLabelPesquisa]="'Pesquisar marcas por nome'"
+        [b_adicionar]="podeCriar"
+        [textoAdicionar]="'Nova marca'"
+        [b_editar]="podeEditar"
+        [b_excluir]="podeExcluir"
+        [b_visualizar]="podeDetalhar"
+        [acoesExtras]="acoesExtras"
+        (pesquisa)="pesquisar($event)"
+        (adicionar)="botaoAdicionar()"
+        (editar)="botaoEditar($event)"
+        (excluir)="botaoExcluir($event)"
+        (visualizar)="botaoVisualizar($event)"
+        (acaoExtra)="botaoAcaoExtra($event)"
+        (p_paginacao)="quantidadePorPagina($event)">
+    </app-grid>
+}
+
+<div class="formulario">
+    <section class="content">
+        @if (isFormulario && formulario) {
+            <form [formGroup]="formulario" (ngSubmit)="salvar()">
+                <div class="row">
+                    <div class="col-md-12 titulo-formulario">
+                        @if (isVisualizacao) {
+                            Detalhes da marca
+                        } @else if (formulario.get('id')?.value) {
+                            Editar marca
+                        } @else {
+                            Nova marca
+                        }
+                    </div>
+                </div>
+
+                @if (carregandoDetalhe) {
+                    <p role="status">Carregando marca...</p>
+                }
+
+                <div class="row">
+                    <div class="col-md-2 titulo-campo">Nome</div>
+                    <div class="col-md-10">
+                        <mat-form-field
+                            appearance="outline"
+                            class="full-width">
+                            <mat-label>Nome da marca</mat-label>
+                            <input
+                                matInput
+                                formControlName="nome"
+                                maxlength="100"
+                                autocomplete="off"
+                                required>
+
+                            @if (
+                                formulario.get('nome')?.hasError('required') ||
+                                formulario.get('nome')?.hasError('pattern')
+                            ) {
+                                <mat-error>Informe o nome da marca.</mat-error>
+                            } @else if (
+                                formulario.get('nome')?.hasError('maxlength')
+                            ) {
+                                <mat-error>
+                                    O nome deve ter até 100 caracteres.
+                                </mat-error>
+                            }
+                        </mat-form-field>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12 botao">
+                        @if (!isVisualizacao && podeSalvar) {
+                            <button
+                                type="submit"
+                                mat-stroked-button
+                                color="primary"
+                                [disabled]="
+                                    formulario.invalid ||
+                                    carregandoDetalhe ||
+                                    salvando
+                                ">
+                                Salvar
+                            </button>
+                        }
+
+                        <button
+                            type="button"
+                            mat-stroked-button
+                            color="primary"
+                            (click)="cancelar()"
+                            [disabled]="salvando">
+                            @if (isVisualizacao) {
+                                Fechar
+                            } @else {
+                                Cancelar
+                            }
+                        </button>
+                    </div>
+                </div>
+            </form>
+        }
+    </section>
+</div>

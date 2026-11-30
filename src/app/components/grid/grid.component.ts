@@ -41,9 +41,14 @@ export interface EventoAcaoExtraGrid {
 export class GridComponent
     implements OnInit {
 
+    @Input()
     filtro: string;
 
-    objectKeys = Object.keys;
+    @Input()
+    camposExibidos?: string[];
+
+    objectKeys = (dado: object): string[] =>
+        this.camposExibidos ?? Object.keys(dado);
 
     @Input()
     formatarComoMoeda: any;
@@ -116,6 +121,9 @@ export class GridComponent
 
     @Input()
     b_paginacao = true;
+
+    @Input()
+    paginacao?: { pageIndex: number; pageSize: number };
 
     @Output()
     adicionar =

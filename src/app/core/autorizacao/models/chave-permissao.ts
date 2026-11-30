@@ -1,5 +1,17 @@
 export enum ChavePermissao {
 
+    ProdutoCriar = 'CADASTRO_PRODUTO_CRIAR',
+    ProdutoListar = 'CADASTRO_PRODUTO_LISTAR',
+    ProdutoDetalhar = 'CADASTRO_PRODUTO_DETALHAR',
+    ProdutoEditar = 'CADASTRO_PRODUTO_EDITAR',
+    ProdutoExcluir = 'CADASTRO_PRODUTO_EXCLUIR',
+
+    MarcaCriar = 'CADASTRO_MARCA_CRIAR',
+    MarcaListar = 'CADASTRO_MARCA_LISTAR',
+    MarcaDetalhar = 'CADASTRO_MARCA_DETALHAR',
+    MarcaEditar = 'CADASTRO_MARCA_EDITAR',
+    MarcaExcluir = 'CADASTRO_MARCA_EXCLUIR',
+
     PlataformaOrganizacaoCriar =
         'PLATAFORMA_ORGANIZACAO_CRIAR',
     PlataformaOrganizacaoListar =

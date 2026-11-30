@@ -25,7 +25,8 @@ export class BaseService {
         size?: number,
         sort?: string,
         filtro?: string,
-        outroId?: number
+        outroId?: number,
+        minimoCaracteresPesquisa = 3
     ): Observable<any[]> {
         let params = new HttpParams();
 
@@ -41,7 +42,7 @@ export class BaseService {
             params = params.set('sort', sort);
         }
 
-        if (filtro && filtro.length >= 3) {
+        if (filtro && filtro.length >= minimoCaracteresPesquisa) {
             params = params.set('filtro', filtro);
         }
 

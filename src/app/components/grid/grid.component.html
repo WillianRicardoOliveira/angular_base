@@ -291,19 +291,30 @@
                     centraliza-paginator
                 ">
 
-                <mat-paginator
-                    class="cor-paginator"
-                    [length]="totalRegistros"
-                    [pageSizeOptions]="[
-                        10,
-                        20
-                    ]"
-                    (page)="
-                        quantidadePorPagina(
-                            $event
-                        )
-                    ">
-                </mat-paginator>
+                @if (paginacao) {
+                    <mat-paginator
+                        class="cor-paginator"
+                        [length]="totalRegistros"
+                        [pageIndex]="paginacao.pageIndex"
+                        [pageSize]="paginacao.pageSize"
+                        [pageSizeOptions]="[10, 20]"
+                        (page)="quantidadePorPagina($event)">
+                    </mat-paginator>
+                } @else {
+                    <mat-paginator
+                        class="cor-paginator"
+                        [length]="totalRegistros"
+                        [pageSizeOptions]="[
+                            10,
+                            20
+                        ]"
+                        (page)="
+                            quantidadePorPagina(
+                                $event
+                            )
+                        ">
+                    </mat-paginator>
+                }
             </mat-card-actions>
         }
     </mat-card>

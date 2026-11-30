@@ -18,9 +18,26 @@ import {
     environment
 } from 'environments/environment';
 
+/**
+ * Abrangência explícita da atribuição.
+ *
+ * A organização é determinada pelo contexto no backend.
+ * O tipo permanece extensível para novas abrangências.
+ */
+export interface AbrangenciaAtribuicao {
+    tipo: string;
+    idAlvo: number;
+}
+
 export interface VincularUsuarioPerfil {
     idUsuario: number;
     idPerfil: number;
+
+    /**
+     * Ausência ou null preserva a atribuição organizacional.
+     * Quando informada, exige tipo e alvo.
+     */
+    abrangencia?: AbrangenciaAtribuicao | null;
 }
 
 @Injectable({

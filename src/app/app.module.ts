@@ -144,6 +144,9 @@ import {
     GridComponent
 } from './components/grid/grid.component';
 
+import { CadastroProdutoComponent } from '@/domain/cadastro/produto/cadastro-produto.component';
+import { CadastroMarcaComponent } from '@/domain/cadastro/marca/cadastro-marca.component';
+
 registerLocaleData(localePt);
 
 @NgModule({
@@ -163,6 +166,8 @@ registerLocaleData(localePt);
         LoginComponent,
 
         PerfilComponent,
+        CadastroProdutoComponent,
+        CadastroMarcaComponent,
         PerfilPermissaoComponent,
         PermissaoComponent,
         UsuarioComponent,

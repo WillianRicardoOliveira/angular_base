@@ -91,6 +91,9 @@ import {
     MainComponent
 } from '@modules/main/main.component';
 
+import { CadastroProdutoComponent } from '@/domain/cadastro/produto/cadastro-produto.component';
+import { CadastroMarcaComponent } from '@/domain/cadastro/marca/cadastro-marca.component';
+
 const routes: Routes = [
     {
         path: '',
@@ -145,6 +148,18 @@ const routes: Routes = [
                         ChavePermissao
                             .PlataformaOrganizacaoListar
                 }
+            },
+            {
+                path: 'cadastros/produtos',
+                component: CadastroProdutoComponent,
+                canActivate: [ConfiguracaoInicialGuard, PermissaoGuard],
+                data: { permissao: ChavePermissao.ProdutoListar }
+            },
+            {
+                path: 'cadastros/marcas',
+                component: CadastroMarcaComponent,
+                canActivate: [ConfiguracaoInicialGuard, PermissaoGuard],
+                data: { permissao: ChavePermissao.MarcaListar }
             },
             {
                 path: 'acesso/perfis',

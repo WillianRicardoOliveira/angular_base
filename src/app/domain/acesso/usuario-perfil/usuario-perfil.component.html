@@ -78,6 +78,84 @@
                     </div>
                 }
 
+                @if (!isVisualizacao) {
+                    <div class="row">
+                        <div class="col-md-2 titulo-campo">
+                            Abrangência
+                        </div>
+
+                        <div class="col-md-10">
+                            <mat-form-field
+                                appearance="outline"
+                                class="full-width">
+
+                                <mat-label>Abrangência</mat-label>
+
+                                <mat-select formControlName="tipoAbrangencia">
+                                    <mat-option value="ORGANIZACAO">
+                                        Organização
+                                    </mat-option>
+                                    <mat-option value="EMPRESA">
+                                        Empresa
+                                    </mat-option>
+                                    <mat-option value="ESTABELECIMENTO">
+                                        Estabelecimento
+                                    </mat-option>
+                                </mat-select>
+                            </mat-form-field>
+                        </div>
+                    </div>
+
+                    @if (formulario.get('idAlvoAbrangencia')?.enabled) {
+                        <div class="row">
+                            <div class="col-md-2 titulo-campo">
+                                Empresa ou estabelecimento
+                            </div>
+
+                            <div class="col-md-10">
+                                <mat-form-field
+                                    appearance="outline"
+                                    class="full-width">
+
+                                    <mat-label>Pesquisar pelo nome</mat-label>
+
+                                    <input
+                                        matInput
+                                        type="text"
+                                        [formControl]="alvoPesquisaControl"
+                                        [matAutocomplete]="autoAlvo"
+                                        autocomplete="off">
+
+                                    <mat-autocomplete
+                                        #autoAlvo="matAutocomplete"
+                                        [displayWith]="exibirAlvoAbrangencia"
+                                        (optionSelected)="selecionarAlvoAbrangencia($event.option.value)">
+
+                                        @for (alvo of alvosAbrangencia; track alvo.id) {
+                                            <mat-option [value]="alvo">
+                                                {{ alvo.nome }}
+                                            </mat-option>
+                                        }
+                                    </mat-autocomplete>
+
+                                    <mat-hint>
+                                        Digite o nome e selecione uma opção da lista.
+                                    </mat-hint>
+                                </mat-form-field>
+
+                                @if (
+                                    alvoPesquisaControl.touched &&
+                                    formulario.get('idAlvoAbrangencia')?.invalid
+                                ) {
+                                    <div class="text-danger" role="alert">
+                                        Selecione uma empresa ou um estabelecimento da lista.
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+
                 @if (
                     isVisualizacao &&
                     formulario.get('usuario')
@@ -165,6 +243,52 @@
                                     matInput
                                     type="text"
                                     formControlName="status">
+                            </mat-form-field>
+                        </div>
+                    </div>
+                }
+
+                @if (
+                    isVisualizacao &&
+                    formulario.get('tipoAbrangencia')
+                ) {
+                    <div class="row">
+                        <div class="col-md-2 titulo-campo">
+                            Abrangência
+                        </div>
+
+                        <div class="col-md-10">
+                            <mat-form-field
+                                appearance="outline"
+                                class="full-width">
+
+                                <input
+                                    matInput
+                                    type="text"
+                                    formControlName="tipoAbrangencia">
+                            </mat-form-field>
+                        </div>
+                    </div>
+                }
+
+                @if (
+                    isVisualizacao &&
+                    formulario.get('idAlvoAbrangencia')
+                ) {
+                    <div class="row">
+                        <div class="col-md-2 titulo-campo">
+                            Código do alvo
+                        </div>
+
+                        <div class="col-md-10">
+                            <mat-form-field
+                                appearance="outline"
+                                class="full-width">
+
+                                <input
+                                    matInput
+                                    type="text"
+                                    formControlName="idAlvoAbrangencia">
                             </mat-form-field>
                         </div>
                     </div>

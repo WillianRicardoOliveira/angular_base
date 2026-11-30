@@ -1,0 +1,110 @@
+<app-cabecalho-pagina [pagina]="pagina" [descricao]="descricao" [breadcrumb]="breadcrumb"></app-cabecalho-pagina>
+
+@if (isLista) {
+    <app-grid [totalRegistros]="totalRegistros" [lista]="lista" [coluna]="coluna"
+        [camposExibidos]="camposGrid" [filtro]="filtroPesquisa" [paginacao]="paginacao" [placeholderPesquisa]="'Pesquisar por código ou nome...'"
+        [ariaLabelPesquisa]="'Pesquisar produtos por código ou nome'"
+        [b_adicionar]="podeCriar" [textoAdicionar]="'Novo produto'" [b_editar]="podeEditar"
+        [b_excluir]="podeExcluir" [b_visualizar]="podeDetalhar"
+        (pesquisa)="pesquisar($event)" (adicionar)="botaoAdicionar()" (editar)="botaoEditar($event)"
+        (excluir)="botaoExcluir($event)" (visualizar)="botaoVisualizar($event)"
+        (p_paginacao)="quantidadePorPagina($event)">
+    </app-grid>
+}
+
+<div class="formulario">
+    <section class="content">
+        @if (isFormulario && formulario) {
+            <form [formGroup]="formulario" (ngSubmit)="salvar()">
+                <div class="row">
+                    <div class="col-md-12 titulo-formulario">
+                        @if (isVisualizacao) { Detalhes do produto }
+                        @else if (formulario.get('id')?.value) { Editar produto }
+                        @else { Novo produto }
+                    </div>
+                </div>
+                @if (carregandoDetalhe) { <p role="status">Carregando produto...</p> }
+                @if (codigoConsulta !== null) {
+                    <div class="row">
+                        <div class="col-md-2 titulo-campo">Código</div>
+                        <div class="col-md-10">
+                            <mat-form-field appearance="outline" class="full-width">
+                                <mat-label>Código interno</mat-label>
+                                <input matInput readonly [value]="codigoConsulta">
+                            </mat-form-field>
+                        </div>
+                    </div>
+                }
+                <div class="row">
+                    <div class="col-md-2 titulo-campo">Nome</div>
+                    <div class="col-md-10">
+                        <mat-form-field appearance="outline" class="full-width">
+                            <mat-label>Nome do produto</mat-label>
+                            <input matInput formControlName="nome" maxlength="100" autocomplete="off" required>
+                            @if (formulario.get('nome')?.hasError('required') || formulario.get('nome')?.hasError('pattern')) {
+                                <mat-error>Informe o nome do produto.</mat-error>
+                            } @else if (formulario.get('nome')?.hasError('maxlength')) {
+                                <mat-error>O nome deve ter até 100 caracteres.</mat-error>
+                            }
+                        </mat-form-field>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-2 titulo-campo">Descrição complementar</div>
+                    <div class="col-md-10">
+                        <mat-form-field appearance="outline" class="full-width">
+                            <mat-label>Descrição complementar</mat-label>
+                            <textarea matInput formControlName="descricao" maxlength="250" rows="4"></textarea>
+                            @if (formulario.get('descricao')?.hasError('maxlength')) {
+                                <mat-error>A descrição deve ter até 250 caracteres.</mat-error>
+                            }
+                        </mat-form-field>
+                    </div>
+                </div>
+                @if (!isVisualizacao) {
+                    <div class="row">
+                        <div class="col-md-2 titulo-campo">Unidade de Medida</div>
+                        <div class="col-md-10">
+                            <mat-form-field appearance="outline" class="full-width">
+                                <mat-label>Unidade de Medida</mat-label>
+                                <mat-select formControlName="unidadeMedida" required>
+                                    @for (unidade of unidadesMedida; track unidade.id) {
+                                        <mat-option [value]="unidade.id">
+                                            {{ unidade.codigo }} — {{ unidade.descricao }}
+                                        </mat-option>
+                                    }
+                                </mat-select>
+                                @if (formulario.get('unidadeMedida')?.hasError('required')) {
+                                    <mat-error>Informe a Unidade de Medida.</mat-error>
+                                }
+                            </mat-form-field>
+                        </div>
+                    </div>
+                }
+                @if (isVisualizacao && unidadeMedidaConsulta) {
+                    <div class="row">
+                        <div class="col-md-2 titulo-campo">Unidade de Medida</div>
+                        <div class="col-md-10">
+                            <mat-form-field appearance="outline" class="full-width">
+                                <mat-label>Unidade de Medida</mat-label>
+                                <input matInput readonly
+                                    [value]="unidadeMedidaConsulta.codigo + ' — ' + unidadeMedidaConsulta.descricao">
+                            </mat-form-field>
+                        </div>
+                    </div>
+                }
+                <div class="row">
+                    <div class="col-md-12 botao">
+                        @if (!isVisualizacao && podeSalvar) {
+                            <button type="submit" mat-stroked-button color="primary"
+                                [disabled]="formulario.invalid || carregandoDetalhe || salvando">Salvar</button>
+                        }
+                        <button type="button" mat-stroked-button color="primary" (click)="cancelar()" [disabled]="salvando">
+                            @if (isVisualizacao) { Fechar } @else { Cancelar }
+                        </button>
+                    </div>
+                </div>
+            </form>
+        }
+    </section>
+</div>

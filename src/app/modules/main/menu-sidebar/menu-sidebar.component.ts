@@ -846,7 +846,26 @@ export class MenuSidebarComponent
 }
 
 export const MENU:
-    MenuItem[] = [];
+    MenuItem[] = [
+        {
+            name: 'Cadastros',
+            iconClasses: 'fas fa-folder',
+            children: [
+                {
+                    name: 'Produtos',
+                    iconClasses: 'fas fa-box',
+                    path: ['/cadastros/produtos'],
+                    permissao: ChavePermissao.ProdutoListar
+                },
+                {
+                    name: 'Marcas',
+                    iconClasses: 'fas fa-tag',
+                    path: ['/cadastros/marcas'],
+                    permissao: ChavePermissao.MarcaListar
+                }
+            ]
+        }
+    ];
 
 export const MENU_CONFIGURACOES:
     MenuItem[] = [

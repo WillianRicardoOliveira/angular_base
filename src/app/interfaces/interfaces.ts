@@ -142,6 +142,8 @@ export interface UsuarioPerfil {
     idPerfil: number;
     perfil?: string;
     status?: Status;
+    tipoAbrangencia?: string | null;
+    idAlvoAbrangencia?: number | null;
 }
 
 export interface Fornecedor {

@@ -73,6 +73,13 @@ describe('BaseService', () => {
     });
 
     describe('listar', () => {
+        it('permite configurar pesquisa de um caractere sem alterar o padrão dos demais cadastros', () => {
+            service.listar('cadastro/produto', undefined, undefined, undefined, '1', undefined, 1).subscribe();
+            const request = httpTestingController.expectOne(req => req.url === `${environment.api}/cadastro/produto`);
+            expect(request.request.params.get('filtro')).toBe('1');
+            request.flush({ content: [], totalElements: 0 });
+        });
+
         it(
             'deve enviar GET com paginação, ordenação e filtro',
             () => {

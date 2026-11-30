@@ -2,6 +2,16 @@ import {
     ComponentFixture,
     TestBed
 } from '@angular/core/testing';
+import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { By } from '@angular/platform-browser';
+import { MatCardModule } from '@angular/material/card';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 
 import {
     MatDialog
@@ -95,6 +105,17 @@ describe('GridComponent', () => {
             ).toBeTruthy();
         }
     );
+
+    it('preserva todas as propriedades por padrão', () => {
+        expect(component.objectKeys({ id: 1, nome: 'Produto' })).toEqual(['id', 'nome']);
+    });
+
+    it('permite exibir código comercial preservando ID técnico nas ações', () => {
+        const dado = { id: 1, codigo: '9007199254740993', nome: 'Produto' };
+        component.camposExibidos = ['codigo', 'nome'];
+        expect(component.objectKeys(dado)).toEqual(['codigo', 'nome']);
+        expect(dado.id).toBe(1);
+    });
 
     it(
         'deve exibir a ação adicionar por padrão',
@@ -539,4 +560,79 @@ describe('GridComponent', () => {
             ).toBe('');
         }
     );
+});
+
+@Component({
+    standalone: false,
+    template: `@if (visivel) {
+        <app-grid [lista]="[]" [coluna]="[]" [totalRegistros]="60"
+            [b_adicionar]="false" [paginacao]="paginacao"
+            (p_paginacao)="alterar($event)"></app-grid>
+    }`
+})
+class PaginacaoGridHost {
+    visivel = true;
+    paginacao?: { pageIndex: number; pageSize: number };
+
+    alterar(evento: { page: number; size: number }): void {
+        if (this.paginacao) {
+            this.paginacao = { pageIndex: evento.page, pageSize: evento.size };
+        }
+    }
+}
+
+describe('GridComponent — paginação opcional com template real', () => {
+    let fixture: ComponentFixture<PaginacaoGridHost>;
+    const paginador = (): MatPaginator => fixture.debugElement.query(By.directive(MatPaginator)).componentInstance;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            declarations: [GridComponent, PaginacaoGridHost],
+            imports: [CommonModule, FormsModule, NoopAnimationsModule, MatCardModule,
+                MatButtonModule, MatIconModule, MatTooltipModule, MatPaginatorModule],
+            providers: [{ provide: MatDialog, useValue: { open: jasmine.createSpy('open') } }]
+        }).compileComponents();
+        fixture = TestBed.createComponent(PaginacaoGridHost);
+    });
+
+    afterEach(() => fixture.destroy());
+
+    it('preserva a paginação interna dos cadastros sem configuração', () => {
+        fixture.detectChanges();
+        expect(paginador().pageIndex).toBe(0);
+        expect(paginador().pageSize).toBe(10);
+        paginador().pageSize = 20;
+        paginador().nextPage();
+        fixture.detectChanges();
+        expect(paginador().pageIndex).toBe(1);
+        expect(paginador().pageSize).toBe(20);
+        expect(fixture.componentInstance.paginacao).toBeUndefined();
+    });
+
+    it('sincroniza página e tamanho e mantém os eventos existentes', () => {
+        fixture.componentInstance.paginacao = { pageIndex: 2, pageSize: 20 };
+        fixture.detectChanges();
+        expect(paginador().pageIndex).toBe(2);
+        expect(paginador().pageSize).toBe(20);
+        fixture.componentInstance.paginacao = { pageIndex: 0, pageSize: 20 };
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        expect(paginador().pageIndex).toBe(0);
+        paginador().nextPage();
+        fixture.detectChanges();
+        expect(fixture.componentInstance.paginacao).toEqual({ pageIndex: 1, pageSize: 20 });
+    });
+
+    it('restaura o estado controlado quando o grid é recriado', () => {
+        fixture.componentInstance.paginacao = { pageIndex: 1, pageSize: 20 };
+        fixture.detectChanges();
+        fixture.componentInstance.visivel = false;
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        fixture.componentInstance.visivel = true;
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        expect(paginador().pageIndex).toBe(1);
+        expect(paginador().pageSize).toBe(20);
+    });
 });

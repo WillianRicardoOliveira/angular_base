@@ -11,8 +11,11 @@ import {
 
 import {
     FormBuilder,
+    FormControl,
     FormGroup,
-    Validators
+    Validators,
+    ValidationErrors,
+    AbstractControl
 } from '@angular/forms';
 
 import {
@@ -21,7 +24,13 @@ import {
 } from '@angular/router';
 
 import {
-    skip
+    catchError,
+    map,
+    of,
+    skip,
+    switchMap,
+    tap,
+    timer
 } from 'rxjs';
 
 import {
@@ -41,6 +50,8 @@ import {
 } from '@/core/organizacao/services/contexto-organizacao.service';
 
 import {
+    Empresa,
+    Estabelecimento,
     UsuarioPerfil
 } from '@/interfaces/interfaces';
 
@@ -52,6 +63,14 @@ import {
 import {
     ItemBreadcrumbPagina
 } from '@components/cabecalho-pagina/cabecalho-pagina.component';
+
+import {
+    EmpresaService
+} from '@/domain/configuracao/empresa/services/empresa.service';
+
+import {
+    EstabelecimentoService
+} from '@/domain/configuracao/estabelecimento/services/estabelecimento.service';
 
 @Component({
     selector: 'app-usuario-perfil',
@@ -84,6 +103,12 @@ export class UsuarioPerfilComponent
         inject(
             FormBuilder
         );
+
+    private readonly empresaService =
+        inject(EmpresaService);
+
+    private readonly estabelecimentoService =
+        inject(EstabelecimentoService);
 
     private readonly route =
         inject(
@@ -129,7 +154,9 @@ export class UsuarioPerfilComponent
     coluna = [
         'Código do perfil',
         'Perfil',
-        'Status'
+        'Status',
+        'Abrangência',
+        'Código do alvo'
     ];
 
     lista:
@@ -144,6 +171,13 @@ export class UsuarioPerfilComponent
     isVisualizacao = false;
 
     formulario!: FormGroup;
+
+    readonly alvoPesquisaControl =
+        new FormControl<Empresa | Estabelecimento | string>('', {
+            nonNullable: true
+        });
+
+    alvosAbrangencia: (Empresa | Estabelecimento)[] = [];
 
     get podeCriar(): boolean {
         return this.autorizacaoService
@@ -191,6 +225,7 @@ export class UsuarioPerfilComponent
             return;
         }
 
+        this.configurarPesquisaDeAlvo();
         this.configurarAtualizacaoPorOrganizacao();
         this.carregarLista();
     }
@@ -202,7 +237,18 @@ export class UsuarioPerfilComponent
             )
             .subscribe({
                 next: (lista) => {
-                    this.lista = lista;
+                    this.lista = lista.map((item) => ({
+                        id: item.id,
+                        idPerfil: item.idPerfil,
+                        perfil: item.perfil,
+                        status: item.status,
+                        tipoAbrangencia:
+                            this.formatarTipoAbrangencia(
+                                item.tipoAbrangencia
+                            ),
+                        idAlvoAbrangencia:
+                            item.idAlvoAbrangencia ?? null
+                    }));
 
                     this.totalRegistros =
                         lista.length;
@@ -215,6 +261,114 @@ export class UsuarioPerfilComponent
             });
     }
 
+    private configurarPesquisaDeAlvo(): void {
+        this.alvoPesquisaControl.valueChanges
+            .pipe(
+                tap((valor) => {
+                    this.alvosAbrangencia = [];
+
+                    if (typeof valor === 'string') {
+                        this.formulario
+                            ?.get('idAlvoAbrangencia')
+                            ?.reset(null, { emitEvent: false });
+                    }
+                }),
+                switchMap((valor) => {
+                    const tipo = this.formulario
+                        ?.get('tipoAbrangencia')?.value;
+
+                    if (
+                        typeof valor !== 'string' ||
+                        !valor.trim() ||
+                        !this.isFormulario ||
+                        this.isVisualizacao ||
+                        !this.podeCriar ||
+                        (tipo !== 'EMPRESA' &&
+                            tipo !== 'ESTABELECIMENTO')
+                    ) {
+                        return of<(Empresa | Estabelecimento)[]>([]);
+                    }
+
+                    const filtro = valor.trim();
+
+                    return timer(300).pipe(
+                        switchMap(() => {
+                            if (tipo === 'EMPRESA') {
+                                return this.empresaService
+                                    .listar(filtro, 0, 20)
+                                    .pipe(
+                                        map(
+                                            (pagina): (Empresa | Estabelecimento)[] =>
+                                                pagina.content
+                                        )
+                                    );
+                            }
+
+                            return this.estabelecimentoService
+                                .listar(0, 20, 'nome,asc', filtro)
+                                .pipe(
+                                    map(
+                                        (pagina): (Empresa | Estabelecimento)[] =>
+                                            pagina.content
+                                    )
+                                );
+                        }),
+                        catchError(() => {
+                            this.toastr.error(
+                                'Não foi possível pesquisar as opções de abrangência.'
+                            );
+
+                            return of<(Empresa | Estabelecimento)[]>([]);
+                        })
+                    );
+                }),
+                takeUntilDestroyed(this.destroyRef)
+            )
+            .subscribe((opcoes) => {
+                this.alvosAbrangencia = opcoes;
+            });
+    }
+
+    selecionarAlvoAbrangencia(
+        alvo: Empresa | Estabelecimento
+    ): void {
+        const controle =
+            this.formulario.get('idAlvoAbrangencia');
+
+        if (
+            this.isVisualizacao ||
+            !this.podeCriar ||
+            !controle ||
+            controle.disabled
+        ) {
+            return;
+        }
+
+        controle.setValue(alvo.id ?? null);
+        controle.markAsDirty();
+        controle.markAsTouched();
+    }
+
+    exibirAlvoAbrangencia(
+        valor: Empresa | Estabelecimento | string | null
+    ): string {
+        if (!valor) {
+            return '';
+        }
+
+        return typeof valor === 'string'
+            ? valor
+            : valor.nome;
+    }
+
+    validarCodigoAlvo(controle: AbstractControl): ValidationErrors | null {
+        if(Number.isInteger(controle.value) && controle.value > 0) {
+            return null;
+        } else {
+            return { codigoAlvoInvalido: true };
+        }
+    }
+
     botaoAdicionar(): void {
         if (!this.podeCriar) {
             return;
@@ -224,16 +378,48 @@ export class UsuarioPerfilComponent
         this.isFormulario = true;
         this.isVisualizacao = false;
 
-        this.formulario =
-            this.builder.group({
-                idUsuario: [
-                    this.idUsuario,
-                    Validators.required
-                ],
-                idPerfil: [
-                    null,
-                    Validators.required
-                ]
+        this.formulario = this.builder.group({
+            idUsuario: [
+                this.idUsuario,
+                Validators.required
+            ],
+            idPerfil: [
+                null,
+                Validators.required
+            ],
+            tipoAbrangencia: [
+                'ORGANIZACAO',
+                Validators.required
+            ],
+            idAlvoAbrangencia: [
+                { value: null, disabled: true },
+                this.validarCodigoAlvo
+            ]
+        });
+
+        const tipoAbrangencia =
+            this.formulario.get('tipoAbrangencia')!;
+
+        const idAlvoAbrangencia =
+            this.formulario.get('idAlvoAbrangencia')!;
+
+        tipoAbrangencia.valueChanges
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((tipo: string) => {
+                this.alvoPesquisaControl.reset('');
+
+                if (
+                    tipo === 'EMPRESA' ||
+                    tipo === 'ESTABELECIMENTO'
+                ) {
+                    idAlvoAbrangencia.enable({
+                        emitEvent: false
+                    });
+                } else {
+                    idAlvoAbrangencia.disable({
+                        emitEvent: false
+                    });
+                }
             });
     }
 
@@ -271,6 +457,15 @@ export class UsuarioPerfilComponent
                             ],
                             status: [
                                 dados.status
+                            ],
+                            tipoAbrangencia: [
+                                this.formatarTipoAbrangencia(
+                                    dados.tipoAbrangencia
+                                )
+                            ],
+                            idAlvoAbrangencia: [
+                                dados.idAlvoAbrangencia
+                                    ?? 'Não informado'
                             ]
                         });
 
@@ -286,16 +481,26 @@ export class UsuarioPerfilComponent
 
     salvar(): void {
         if (
+            this.isVisualizacao ||
             !this.podeCriar ||
             this.formulario.invalid
         ) {
             return;
         }
 
-        const dados:
-            VincularUsuarioPerfil =
-                this.formulario
-                    .getRawValue();
+        const valores = this.formulario.getRawValue();
+
+        const dados: VincularUsuarioPerfil = {
+            idUsuario: valores.idUsuario,
+            idPerfil: valores.idPerfil,
+            abrangencia:
+                valores.tipoAbrangencia === 'ORGANIZACAO'
+                    ? null
+                    : {
+                        tipo: valores.tipoAbrangencia,
+                        idAlvo: valores.idAlvoAbrangencia
+                    }
+        };
 
         this.service
             .cadastrar(dados)
@@ -346,6 +551,8 @@ export class UsuarioPerfilComponent
         this.isFormulario = false;
         this.isVisualizacao = false;
 
+        this.alvoPesquisaControl.reset('');
+
         if (this.formulario) {
             this.formulario.reset();
         }
@@ -355,6 +562,22 @@ export class UsuarioPerfilComponent
         void this.router.navigate([
             '/acesso/usuarios'
         ]);
+    }
+
+    private formatarTipoAbrangencia(
+        tipo: string | null | undefined
+    ): string {
+        const nomes: Record<string, string> = {
+            ORGANIZACAO: 'Organização',
+            EMPRESA: 'Empresa',
+            ESTABELECIMENTO: 'Estabelecimento'
+        };
+
+        if (!tipo) {
+            return 'Não informada';
+        }
+
+        return nomes[tipo] ?? tipo;
     }
 
     private configurarAtualizacaoPorOrganizacao(): void {
