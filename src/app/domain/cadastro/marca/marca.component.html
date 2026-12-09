@@ -12,6 +12,7 @@
             (selectionChange)="alterarSituacao($event.value)">
             <mat-option value="ATIVO">Ativas</mat-option>
             <mat-option value="INATIVO">Inativas</mat-option>
+            <mat-option value="REMOVIDO">Removidas</mat-option>
         </mat-select>
     </mat-form-field>
 
@@ -26,8 +27,8 @@
         [ariaLabelPesquisa]="'Pesquisar marcas por nome'"
         [b_adicionar]="podeCriar"
         [textoAdicionar]="'Nova marca'"
-        [b_editar]="podeEditar"
-        [b_excluir]="podeExcluir"
+        [b_editar]="podeEditar && statusFiltro !== 'REMOVIDO'"
+        [b_excluir]="podeExcluir && statusFiltro !== 'REMOVIDO'"
         [b_visualizar]="podeDetalhar"
         [acoesExtras]="acoesExtras"
         (pesquisa)="pesquisar($event)"

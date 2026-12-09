@@ -1,0 +1,53 @@
+<section class="aceite-page" lang="pt-BR">
+    <main class="aceite-card" [attr.aria-busy]="estado() === 'consultando' || estado() === 'enviando'">
+        <header class="aceite-card__header">
+            <h1 #titulo tabindex="-1">{{ estado() === 'aceito' ? 'Convite aceito' : 'Defina sua senha' }}</h1>
+        </header>
+        @switch (estado()) {
+            @case ('consultando') {
+                <p class="aceite-message" role="status">Validando convite…</p>
+            }
+            @case ('aceito') {
+                <p class="aceite-message" role="status">Aguarde a liberação do acesso pela plataforma.</p>
+            }
+            @case ('indisponivel') {
+                <p class="aceite-alert aceite-alert--error" role="alert">Convite indisponível. Solicite um novo convite.</p>
+            }
+            @case ('inconclusivo') {
+                <p class="aceite-alert aceite-alert--error" role="alert">Não foi possível confirmar o aceite. Consulte o responsável pela plataforma.</p>
+            }
+        }
+
+        @if (estado() === 'formulario' || estado() === 'enviando') {
+            <form class="aceite-form" [formGroup]="formulario" (ngSubmit)="aceitar()">
+                <p id="politica-senha" class="aceite-message">
+                    Use pelo menos 8 caracteres, com maiúscula, minúscula, número e símbolo. Limite de 72 bytes.
+                </p>
+                <mat-form-field appearance="outline">
+                    <mat-label>Senha</mat-label>
+                    <input matInput type="password" formControlName="senha" autocomplete="new-password"
+                        aria-describedby="politica-senha" [readonly]="estado() === 'enviando'">
+                    <mat-error>Informe uma senha que cumpra os requisitos.</mat-error>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline">
+                    <mat-label>Confirmar senha</mat-label>
+                    <input matInput type="password" formControlName="confirmarSenha" autocomplete="new-password"
+                        [readonly]="estado() === 'enviando'">
+                    <mat-error>Confirme a senha.</mat-error>
+                </mat-form-field>
+
+                @if (formulario.hasError('senhasDiferentes') && formulario.controls.confirmarSenha.touched) {
+                    <p class="aceite-alert aceite-alert--error" role="alert">As senhas devem ser iguais.</p>
+                }
+
+                <button type="submit" mat-flat-button color="primary" [disabled]="estado() === 'enviando'">
+                    Aceitar convite
+                </button>
+                @if (estado() === 'enviando') {
+                    <p class="aceite-message" role="status">Confirmando aceite…</p>
+                }
+            </form>
+        }
+    </main>
+</section>

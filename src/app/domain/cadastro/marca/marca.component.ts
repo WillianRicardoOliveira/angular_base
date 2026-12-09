@@ -4,7 +4,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup, Validators } from '@angular/forms';
 import { Subject, Subscription, finalize, takeUntil } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
-
 import { Base } from '@components/grid/base/base';
 import {
     AcaoExtraGrid,
@@ -17,44 +16,54 @@ import {
     MarcaAtualizacao,
     MarcaDetalhe,
     MarcaEntrada
-} from './models/cadastro-marca.model';
+} from './models/marca.model';
 import { MarcaService } from './services/marca.service';
 
 @Component({
-    selector: 'app-cadastro-marca',
-    templateUrl: './cadastro-marca.component.html',
-    styleUrls: ['./cadastro-marca.component.scss'],
+    selector: 'app-marca',
+    templateUrl: './marca.component.html',
+    styleUrls: ['./marca.component.scss'],
     standalone: false
 })
-export class CadastroMarcaComponent extends Base {
+/** Gerencia a consulta e a manutenção das marcas da organização atual. */
+export class MarcaComponent extends Base {
     private readonly autorizacao = inject(AutorizacaoService);
     private readonly apiMarcas = inject(MarcaService);
     private readonly mensagens = inject(ToastrService);
     private readonly contexto = inject(ContextoOrganizacaoService);
     private readonly destroyRefMarcas = inject(DestroyRef);
+    /** Emite o sinal de cancelamento das requisições ao mudar a organização ativa. */
     private readonly cancelarContexto = new Subject<void>();
-
+    /** Permite cancelar a consulta da lista ao iniciar outra. */
     private requisicaoLista?: Subscription;
+    /** Permite cancelar a consulta de detalhes ao iniciar outra. */
     private requisicaoDetalhe?: Subscription;
+    /** Indica que o formulário aguarda o carregamento dos dados da marca. */
     carregandoDetalhe = false;
+    /** Indica quando o contexto da organização permite consultar e alterar marcas. */
     private organizacaoPronta = false;
+    /** Indica que há um salvamento em andamento. */
     salvando = false;
+    /** Identifica o contexto vigente para ignorar finalizações de salvamento anteriores. */
     private versaoContexto = 0;
-
     pagina = 'Marcas';
     descricao = 'Gerencie o cadastro de marcas';
     breadcrumb = [{ titulo: 'Cadastros' }];
+    /** Endpoint do cadastro usado pelas operações herdadas de Base. */
     override endPoint = 'cadastro/marca';
-
+    /** Define os títulos das colunas visíveis na listagem de marcas. */
     coluna = ['Nome', 'Status'];
+    /** Define os dados usados pelo grid, incluindo o ID para identificar as ações da linha. */
     camposGrid = ['id', 'nome', 'status'];
 
+    /** Controla a página atual e a quantidade de marcas exibidas por página. */
     paginacao = {
         pageIndex: 0,
         pageSize: 10
     };
-
-    statusFiltro: 'ATIVO' | 'INATIVO' = 'ATIVO';
+    /** Situação aplicada à lista; inicia com marcas ativas. */
+    statusFiltro: 'ATIVO' | 'INATIVO' | 'REMOVIDO' = 'ATIVO';
+    /** Guarda o filtro de pesquisa aplicado à lista. */
     private filtroAtual = '';
 
     get filtroPesquisa(): string {
@@ -73,6 +82,7 @@ export class CadastroMarcaComponent extends Base {
         );
     }
 
+    /** Exige permissão de edição e de detalhamento para editar uma marca. */
     get podeEditar(): boolean {
         return this.autorizacao.possuiPermissao(
             ChavePermissao.MarcaEditar
@@ -85,12 +95,18 @@ export class CadastroMarcaComponent extends Base {
         );
     }
 
+    /** Verifica a permissão de salvar conforme o formulário seja novo ou existente. */
     get podeSalvar(): boolean {
         return this.formulario?.get('id')?.value
             ? this.podeEditar
             : this.podeCriar;
     }
 
+    /**
+     * Reinicia o estado da tela quando a organização ativa muda.
+     *
+     * @remarks Cancela operações do contexto anterior e carrega a lista somente após o novo contexto estar pronto.
+     */
     override ngOnInit(): void {
         this.totalRegistros = 0;
 
@@ -122,6 +138,11 @@ export class CadastroMarcaComponent extends Base {
             });
     }
 
+    /**
+     * Carrega as marcas com os filtros e a paginação atuais.
+     *
+     * @remarks Cancela a consulta anterior e ajusta a página se ela deixar de existir.
+     */
     override carregarLista(
         page = this.paginacao.pageIndex,
         size = this.paginacao.pageSize,
@@ -180,6 +201,7 @@ export class CadastroMarcaComponent extends Base {
             });
     }
 
+    /** Pesquisa marcas a partir da primeira página usando o filtro informado. */
     override pesquisar(filtro: string): void {
         this.carregarLista(
             0,
@@ -189,7 +211,8 @@ export class CadastroMarcaComponent extends Base {
         );
     }
 
-    alterarSituacao(status: 'ATIVO' | 'INATIVO'): void {
+    /** Atualiza o filtro de situação e reinicia a listagem na primeira página. */
+    alterarSituacao(status: 'ATIVO' | 'INATIVO' | 'REMOVIDO'): void {
         this.statusFiltro = status;
 
         this.carregarLista(
@@ -198,8 +221,21 @@ export class CadastroMarcaComponent extends Base {
         );
     }
 
+    /**
+     * Prepara o formulário conforme a ação e as permissões do usuário.
+     *
+     * @remarks Bloqueia a edição de marcas removidas e busca os detalhes para edição ou visualização.
+     */
     override carregarFormulario(id?: number): void {
         if (!this.organizacaoPronta) {
+            return;
+        }
+
+        const marca = id == null
+            ? undefined
+            : this.lista.find(item => item.id === id);
+
+        if (marca?.status === 'REMOVIDO' && !this.isVisualizacao) {
             return;
         }
 
@@ -250,6 +286,11 @@ export class CadastroMarcaComponent extends Base {
             });
     }
 
+    /**
+     * Valida e salva uma marca nova ou existente.
+     *
+     * @remarks Exibe mensagens específicas para erros de regra de negócio retornados pela API.
+     */
     override salvar(): void {
         if (
             !this.organizacaoPronta ||
@@ -313,11 +354,19 @@ export class CadastroMarcaComponent extends Base {
         });
     }
 
+    /**
+     * Solicita a remoção da marca e atualiza a lista após sucesso.
+     *
+     * @remarks Exige permissão de exclusão, ignora marcas removidas e preserva mensagens de regras de negócio da API.
+     */
     override botaoExcluir(id: number): void {
+        const marca = this.lista.find(item => item.id === id);
+
         if (
             !this.organizacaoPronta ||
             !this.podeExcluir ||
-            !this.lista.some(marca => marca.id === id)
+            !marca ||
+            marca.status === 'REMOVIDO'
         ) {
             return;
         }
@@ -332,16 +381,34 @@ export class CadastroMarcaComponent extends Base {
                     this.mensagens.info('Marca removida com sucesso');
                     this.carregarLista();
                 },
-                error: () => {
+                error: (erro: HttpErrorResponse) => {
+                    const mensagem = erro.error?.mensagem;
+                    const regraDeNegocio =
+                        erro.status === 400 &&
+                        erro.error?.erro === 'REGRA_DE_NEGOCIO';
+
                     this.mensagens.error(
-                        'Não foi possível remover a marca'
+                        regraDeNegocio &&
+                        typeof mensagem === 'string' &&
+                        mensagem.trim()
+                            ? mensagem
+                            : 'Não foi possível remover a marca'
                     );
                 }
             });
     }
 
+    /**
+     * Define a ação extra conforme a situação selecionada.
+     *
+     * @remarks Exibe ações somente com permissão de edição e oculta ações para marcas removidas.
+     */
     get acoesExtras(): AcaoExtraGrid[] {
         if (!this.autorizacao.possuiPermissao(ChavePermissao.MarcaEditar)) {
+            return [];
+        }
+
+        if (this.statusFiltro === 'REMOVIDO') {
             return [];
         }
 
@@ -358,6 +425,11 @@ export class CadastroMarcaComponent extends Base {
             }];
     }
 
+    /**
+     * Executa a ação de inativar ou reativar a marca selecionada.
+     *
+     * @remarks Valida a permissão e a situação atual antes de enviar a alteração à API.
+     */
     botaoAcaoExtra(evento: EventoAcaoExtraGrid): void {
         if (
             !this.organizacaoPronta ||
@@ -407,12 +479,22 @@ export class CadastroMarcaComponent extends Base {
         });
     }
 
+    /**
+     * Cancela a operação do formulário em andamento.
+     *
+     * @remarks Interrompe a consulta de detalhes e limpa o indicador de carregamento antes de chamar a classe base.
+     */
     override cancelar(): void {
         this.requisicaoDetalhe?.unsubscribe();
         this.carregandoDetalhe = false;
         super.cancelar();
     }
 
+    /**
+     * Cria o formulário para inclusão ou edição de uma marca.
+     *
+     * @remarks O nome é obrigatório, não pode conter apenas espaços e aceita até 100 caracteres.
+     */
     override campos(dados?: MarcaDetalhe): FormGroup {
         const formulario: FormGroup = this.builder.group({
             nome: [

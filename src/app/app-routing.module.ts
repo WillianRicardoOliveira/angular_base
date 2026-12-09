@@ -92,7 +92,7 @@ import {
 } from '@modules/main/main.component';
 
 import { CadastroProdutoComponent } from '@/domain/cadastro/produto/cadastro-produto.component';
-import { CadastroMarcaComponent } from '@/domain/cadastro/marca/cadastro-marca.component';
+import { MarcaComponent } from '@/domain/cadastro/marca/marca.component';
 
 const routes: Routes = [
     {
@@ -157,7 +157,7 @@ const routes: Routes = [
             },
             {
                 path: 'cadastros/marcas',
-                component: CadastroMarcaComponent,
+                component: MarcaComponent,
                 canActivate: [ConfiguracaoInicialGuard, PermissaoGuard],
                 data: { permissao: ChavePermissao.MarcaListar }
             },
@@ -308,6 +308,11 @@ const routes: Routes = [
             'convites/organizacao/aceitar',
         component:
             AceiteConviteOrganizacaoComponent
+    },
+    {
+        path: 'convites/organizacao/onboarding',
+        loadComponent: () => import('./domain/plataforma/organizacao/convite/onboarding/onboarding.component')
+            .then(modulo => modulo.OnboardingComponent)
     },
     {
         path: '**',

@@ -8,7 +8,7 @@ import {
     MarcaDetalhe,
     MarcaEntrada,
     MarcaLista
-} from '../models/cadastro-marca.model';
+} from '../models/marca.model';
 
 /** Comunicação HTTP do Cadastro de Marcas. */
 @Injectable({
@@ -24,7 +24,7 @@ export class MarcaService {
         page = 0,
         size = 10,
         filtro = '',
-        status: 'ATIVO' | 'INATIVO' = 'ATIVO',
+        status: 'ATIVO' | 'INATIVO' | 'REMOVIDO' = 'ATIVO',
         sort = 'id,desc'
     ): Observable<{ content: MarcaLista[]; totalElements: number }> {
         let params = new HttpParams()

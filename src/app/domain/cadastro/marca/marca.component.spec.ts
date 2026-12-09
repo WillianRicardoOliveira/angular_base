@@ -1,22 +1,73 @@
+import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormBuilder } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BehaviorSubject, of, Subject } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelect, MatSelectModule } from '@angular/material/select';
 
+import { AcaoExtraGrid } from '@components/grid/grid.component';
 import { BaseService } from '@services/base/base.service';
 import { ChavePermissao } from '@/core/autorizacao/models/chave-permissao';
 import { AutorizacaoService } from '@/core/autorizacao/services/autorizacao.service';
 import { ContextoOrganizacaoService } from '@/core/organizacao/services/contexto-organizacao.service';
-import { CadastroMarcaComponent } from './cadastro-marca.component';
-import { MarcaDetalhe, MarcaLista } from './models/cadastro-marca.model';
+import { MarcaComponent } from './marca.component';
+import { MarcaDetalhe, MarcaLista } from './models/marca.model';
 import { MarcaService } from './services/marca.service';
 
-describe('CadastroMarcaComponent', () => {
-    let fixture: ComponentFixture<CadastroMarcaComponent>;
-    let component: CadastroMarcaComponent;
+@Component({
+    selector: 'app-cabecalho-pagina',
+    template: '',
+    standalone: false
+})
+class CabecalhoPaginaStubComponent {
+    @Input() pagina = '';
+    @Input() descricao = '';
+    @Input() breadcrumb: { titulo: string }[] = [];
+}
+
+@Component({
+    selector: 'app-grid',
+    template: '',
+    standalone: false
+})
+class GridStubComponent {
+    @Input() totalRegistros = 0;
+    @Input() lista: MarcaLista[] = [];
+    @Input() coluna: string[] = [];
+    @Input() camposExibidos: string[] = [];
+    @Input() filtro = '';
+    @Input() paginacao?: { pageIndex: number; pageSize: number };
+    @Input() placeholderPesquisa = '';
+    @Input() ariaLabelPesquisa = '';
+    @Input() b_adicionar = true;
+    @Input() textoAdicionar = '';
+    @Input() b_editar = true;
+    @Input() b_excluir = true;
+    @Input() b_visualizar = false;
+    @Input() acoesExtras: AcaoExtraGrid[] = [];
+
+    @Output() pesquisa = new EventEmitter<string>();
+    @Output() adicionar = new EventEmitter<void>();
+    @Output() editar = new EventEmitter<number>();
+    @Output() excluir = new EventEmitter<number>();
+    @Output() visualizar = new EventEmitter<number>();
+    @Output() acaoExtra = new EventEmitter<{ chave: string; id: number }>();
+    @Output() p_paginacao =
+        new EventEmitter<{ page: number; size: number }>();
+}
+
+describe('MarcaComponent', () => {
+    let fixture: ComponentFixture<MarcaComponent>;
+    let component: MarcaComponent;
     let api: jasmine.SpyObj<MarcaService>;
     let autorizacao: jasmine.SpyObj<AutorizacaoService>;
+    let mensagens: jasmine.SpyObj<ToastrService>;
     let contexto: BehaviorSubject<{ id: number; nome: string } | null>;
 
     const marca: MarcaDetalhe = {
@@ -67,9 +118,24 @@ describe('CadastroMarcaComponent', () => {
             ['possuiPermissao']
         );
         autorizacao.possuiPermissao.and.returnValue(true);
+        mensagens = jasmine.createSpyObj<ToastrService>(
+            'ToastrService',
+            ['success', 'error', 'info']
+        );
 
         await TestBed.configureTestingModule({
-            declarations: [CadastroMarcaComponent],
+            declarations: [
+                MarcaComponent,
+                CabecalhoPaginaStubComponent,
+                GridStubComponent
+            ],
+            imports: [
+                ReactiveFormsModule,
+                MatButtonModule,
+                MatFormFieldModule,
+                MatInputModule,
+                MatSelectModule
+            ],
             providers: [
                 FormBuilder,
                 { provide: MarcaService, useValue: api },
@@ -86,24 +152,42 @@ describe('CadastroMarcaComponent', () => {
                 { provide: ActivatedRoute, useValue: {} },
                 {
                     provide: ToastrService,
-                    useValue: jasmine.createSpyObj(
-                        'ToastrService',
-                        ['success', 'error', 'info']
-                    )
+                    useValue: mensagens
                 }
             ]
-        })
-            .overrideComponent(CadastroMarcaComponent, {
-                set: { template: '' }
-            })
-            .compileComponents();
+        }).compileComponents();
 
-        fixture = TestBed.createComponent(CadastroMarcaComponent);
+        fixture = TestBed.createComponent(MarcaComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
     });
 
     afterEach(() => fixture.destroy());
+
+    it('apresenta os três filtros de situação e oculta ações de alteração para marcas removidas', () => {
+        const seletor = fixture.debugElement
+            .query(By.directive(MatSelect))
+            .componentInstance as MatSelect;
+
+        expect(seletor.value).toBe('ATIVO');
+        expect(seletor.options.map(opcao => opcao.value)).toEqual([
+            'ATIVO',
+            'INATIVO',
+            'REMOVIDO'
+        ]);
+
+        component.statusFiltro = 'REMOVIDO';
+        fixture.detectChanges();
+
+        const grid = fixture.debugElement
+            .query(By.directive(GridStubComponent))
+            .componentInstance as GridStubComponent;
+
+        expect(grid.b_editar).toBeFalse();
+        expect(grid.b_excluir).toBeFalse();
+        expect(grid.b_visualizar).toBeTrue();
+        expect(grid.acoesExtras).toEqual([]);
+    });
 
     it('reinicia a página ao pesquisar ou trocar a situação, preservando os demais filtros', () => {
         component.carregarLista(2, 20, undefined, 'Anterior');
@@ -270,6 +354,42 @@ describe('CadastroMarcaComponent', () => {
         expect(component.salvando).toBeFalse();
         expect(component.isFormulario).toBeFalse();
         expect(component.isLista).toBeTrue();
+    });
+
+    it('mostra a mensagem da regra de negócio e mantém mensagem genérica para outros erros ao excluir', () => {
+        component.lista = [marca];
+        api.excluir.and.returnValue(
+            throwError(() => new HttpErrorResponse({
+                status: 400,
+                error: {
+                    erro: 'REGRA_DE_NEGOCIO',
+                    mensagem: 'Exclusão bloqueada por vínculo.'
+                }
+            }))
+        );
+
+        component.botaoExcluir(marca.id);
+
+        expect(mensagens.error).toHaveBeenCalledOnceWith(
+            'Exclusão bloqueada por vínculo.'
+        );
+
+        mensagens.error.calls.reset();
+        api.excluir.and.returnValue(
+            throwError(() => new HttpErrorResponse({
+                status: 500,
+                error: {
+                    erro: 'ERRO_INTERNO',
+                    mensagem: 'Detalhe técnico'
+                }
+            }))
+        );
+
+        component.botaoExcluir(marca.id);
+
+        expect(mensagens.error).toHaveBeenCalledOnceWith(
+            'Não foi possível remover a marca'
+        );
     });
 
     it('recua a página após excluir seu último registro, preservando os filtros', () => {

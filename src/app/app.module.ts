@@ -145,7 +145,7 @@ import {
 } from './components/grid/grid.component';
 
 import { CadastroProdutoComponent } from '@/domain/cadastro/produto/cadastro-produto.component';
-import { CadastroMarcaComponent } from '@/domain/cadastro/marca/cadastro-marca.component';
+import { MarcaComponent } from '@/domain/cadastro/marca/marca.component';
 
 registerLocaleData(localePt);
 
@@ -167,7 +167,7 @@ registerLocaleData(localePt);
 
         PerfilComponent,
         CadastroProdutoComponent,
-        CadastroMarcaComponent,
+        MarcaComponent,
         PerfilPermissaoComponent,
         PermissaoComponent,
         UsuarioComponent,
