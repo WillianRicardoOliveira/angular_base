@@ -158,7 +158,8 @@ export class AutenticacaoInterceptor implements HttpInterceptor {
     private adicionarContextoOrganizacaoSeDisponivel(
         request: HttpRequest<unknown>
     ): HttpRequest<unknown> {
-        if (!this.deveAdicionarContextoOrganizacao(request)) {
+        if (this.usuarioAutenticadoService.retornarOrigem() !== 'TENANT'
+                || !this.deveAdicionarContextoOrganizacao(request)) {
             return request;
         }
 
@@ -226,27 +227,25 @@ export class AutenticacaoInterceptor implements HttpInterceptor {
         next: HttpHandler
     ): Observable<HttpEvent<unknown>> {
         return this.obterRefreshCompartilhado().pipe(
-            switchMap((tokens) => {
-                const requestComToken =
-                    this.adicionarToken(
-                        request,
-                        tokens.token
-                    );
-
-                const requestRenovada =
-                    this
-                        .adicionarContextoOrganizacaoSeDisponivel(
-                            requestComToken
-                        );
-
-                return next.handle(
-                    requestRenovada
-                );
-            }),
             catchError((erro: unknown) => {
                 this.encerrarSessaoLocal();
-
                 return throwError(() => erro);
+            }),
+            switchMap((tokens) => {
+                const requestComToken = this.adicionarToken(request, tokens.token);
+                const requestRenovada = this.adicionarContextoOrganizacaoSeDisponivel(requestComToken);
+
+                return next.handle(requestRenovada).pipe(
+                    catchError((erro: unknown) => {
+                        if (this.ehErroNaoAutenticado(erro)) {
+                            this.encerrarSessaoLocal();
+                        } else if (this.ehErroAcessoNegado(erro)) {
+                            this.notificarAcessoNegado();
+                        }
+
+                        return throwError(() => erro);
+                    })
+                );
             })
         );
     }

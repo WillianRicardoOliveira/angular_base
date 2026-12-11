@@ -40,6 +40,7 @@ export class CadastroProdutoComponent extends Base {
     camposGrid = ['codigo', 'nome', 'descricao', 'status'];
     paginacao = { pageIndex: 0, pageSize: 10 };
     codigoConsulta: string | null = null;
+    estocavel: boolean | null = null;
     salvando = false;
     carregandoDetalhe = false;
     unidadesMedida: UnidadeMedida[] = [];
@@ -74,6 +75,7 @@ export class CadastroProdutoComponent extends Base {
 
     override campos(dados?: ProdutoDetalhe): FormGroup {
         this.codigoConsulta = dados?.codigo ?? null;
+        this.estocavel = dados?.estocavel ?? null;
         this.unidadeMedidaConsulta = dados ? {
             id: dados.unidadeMedida,
             codigo: dados.codigoUnidadeMedida,
@@ -204,6 +206,27 @@ export class CadastroProdutoComponent extends Base {
         });
     }
 
+    habilitarEstoque(): void {
+        const id = this.formulario?.get('id')?.value;
+        if (!this.organizacaoPronta || !this.isFormulario || this.isVisualizacao || !this.podeEditar
+            || this.carregandoDetalhe || this.salvando || this.estocavel !== false || id == null) { return; }
+
+        const formulario = this.formulario;
+        const versao = this.versaoContexto;
+        this.salvando = true;
+        this.apiProdutos.atualizar(`${this.endPoint}/${id}/estoque/habilitacao`, null)
+            .pipe(
+                takeUntil(this.cancelarContexto), takeUntilDestroyed(this.destroyRefProdutos),
+                finalize(() => { if (versao === this.versaoContexto) { this.salvando = false; } })
+            ).subscribe({
+                next: () => {
+                    if (this.isFormulario && this.formulario === formulario) { this.estocavel = true; }
+                    this.mensagens.success('Estoque habilitado para o produto');
+                },
+                error: () => this.mensagens.error('Não foi possível habilitar o estoque do produto')
+            });
+    }
+
     override botaoExcluir(id: number): void {
         if (!this.organizacaoPronta || !this.podeExcluir || !this.lista.some(produto => produto.id === id)) { return; }
         this.apiProdutos.excluir(this.endPoint, id)
@@ -220,6 +243,7 @@ export class CadastroProdutoComponent extends Base {
         this.unidadesMedida = [];
         this.carregandoDetalhe = false;
         this.codigoConsulta = null;
+        this.estocavel = null;
         this.unidadeMedidaConsulta = null;
         super.cancelar();
     }

@@ -52,7 +52,7 @@ describe('AutenticacaoInterceptor', () => {
         usuarioAutenticadoServiceMock =
             jasmine.createSpyObj<UsuarioAutenticadoService>(
                 'UsuarioAutenticadoService',
-                ['logout']
+                ['logout', 'retornarOrigem']
             );
 
         mensagemAutenticacaoServiceMock =
@@ -88,6 +88,7 @@ describe('AutenticacaoInterceptor', () => {
             ['handle']
         );
 
+        usuarioAutenticadoServiceMock.retornarOrigem.and.returnValue('TENANT');
         tokenServiceMock.possuiToken.and.returnValue(true);
         tokenServiceMock.retornarToken.and.returnValue(
             'access-token'
@@ -214,6 +215,18 @@ describe('AutenticacaoInterceptor', () => {
         expect(
             request.headers.get('X-Organizacao-Id')
         ).toBe('10');
+    });
+
+    it('deve omitir contexto residual ao consultar permissoes na plataforma', () => {
+        usuarioAutenticadoServiceMock.retornarOrigem.and.returnValue('PLATAFORMA');
+        contextoOrganizacaoServiceMock.retornarIdOrganizacaoAtiva.and.returnValue(10);
+
+        interceptor.intercept(criarRequestProtegida('/login/permissoes'), httpHandlerMock).subscribe();
+
+        const request = obterRequestDaChamada(0);
+        expect(request.headers.get('Authorization')).toBe('Bearer access-token');
+        expect(request.headers.has('X-Organizacao-Id')).toBeFalse();
+        expect(contextoOrganizacaoServiceMock.retornarIdOrganizacaoAtiva).not.toHaveBeenCalled();
     });
 
     it('deve adicionar bearer ao consultar permissoes do usuario', () => {
@@ -582,6 +595,51 @@ describe('AutenticacaoInterceptor', () => {
         expect(
             routerMock.navigate
         ).not.toHaveBeenCalled();
+    });
+
+    for (const status of [400, 403, 500]) {
+        it('deve preservar sessao quando a repeticao retorna HTTP ' + status, () => {
+            const url = environment.api + '/perfil';
+            const erroInicial = criarErroHttp(401, url);
+            const erroRepeticao = criarErroHttp(status, url);
+            const receberErro = jasmine.createSpy('receberErro');
+            httpHandlerMock.handle.and.returnValues(
+                throwError(() => erroInicial),
+                throwError(() => erroRepeticao)
+            );
+
+            interceptor.intercept(criarRequestProtegida('/perfil'), httpHandlerMock)
+                .subscribe({error: receberErro});
+
+            expect(receberErro).toHaveBeenCalledOnceWith(erroRepeticao);
+            expect(autenticacaoServiceMock.renovarToken).toHaveBeenCalledTimes(1);
+            expect(httpHandlerMock.handle).toHaveBeenCalledTimes(2);
+            expect(usuarioAutenticadoServiceMock.logout).not.toHaveBeenCalled();
+            expect(contextoOrganizacaoServiceMock.limpar).not.toHaveBeenCalled();
+            expect(routerMock.navigate).not.toHaveBeenCalled();
+            expect(toastrMock.error.calls.count()).toBe(status === 403 ? 1 : 0);
+        });
+    }
+
+    it('deve encerrar a sessao sem novo refresh quando a repeticao retorna HTTP 401', () => {
+        const url = environment.api + '/perfil';
+        const erroInicial = criarErroHttp(401, url);
+        const erroRepeticao = criarErroHttp(401, url);
+        const receberErro = jasmine.createSpy('receberErro');
+        httpHandlerMock.handle.and.returnValues(
+            throwError(() => erroInicial),
+            throwError(() => erroRepeticao)
+        );
+
+        interceptor.intercept(criarRequestProtegida('/perfil'), httpHandlerMock)
+            .subscribe({error: receberErro});
+
+        expect(receberErro).toHaveBeenCalledOnceWith(erroRepeticao);
+        expect(autenticacaoServiceMock.renovarToken).toHaveBeenCalledTimes(1);
+        expect(httpHandlerMock.handle).toHaveBeenCalledTimes(2);
+        expect(usuarioAutenticadoServiceMock.logout).toHaveBeenCalledTimes(1);
+        expect(contextoOrganizacaoServiceMock.limpar).toHaveBeenCalledTimes(1);
+        expect(routerMock.navigate).toHaveBeenCalledTimes(1);
     });
 
     it('deve manter contexto ao repetir requisicao apos refresh', () => {

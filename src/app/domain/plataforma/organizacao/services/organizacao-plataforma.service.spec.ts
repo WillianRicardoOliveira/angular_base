@@ -109,6 +109,45 @@ describe('OrganizacaoPlataformaService', () => {
         });
     });
 
+    it('deve listar tenants no catalogo com paginacao e filtro por subdominio', () => {
+        const pagina = {
+            content: [{
+                id: 7,
+                subdominio: 'cliente-a',
+                estadoCicloVida: 'ATIVO',
+                acessoHabilitado: true
+            }],
+            totalElements: 41
+        };
+        const receberPagina = jasmine.createSpy('receberPagina');
+
+        service.listarTenants(2, 20, ' cliente-a ').subscribe(receberPagina);
+
+        const request = httpTestingController.expectOne(
+            requisicao => requisicao.url === environment.api + '/plataforma/tenant'
+        );
+        expect(request.request.method).toBe('GET');
+        expect(request.request.params.get('page')).toBe('2');
+        expect(request.request.params.get('size')).toBe('20');
+        expect(request.request.params.get('filtro')).toBe('cliente-a');
+
+        request.flush(pagina);
+        expect(receberPagina).toHaveBeenCalledOnceWith(pagina);
+    });
+
+    it('deve usar a paginacao inicial e omitir filtro vazio de tenants', () => {
+        service.listarTenants(undefined, undefined, '  ').subscribe();
+
+        const request = httpTestingController.expectOne(
+            requisicao => requisicao.url === environment.api + '/plataforma/tenant'
+        );
+        expect(request.request.params.get('page')).toBe('0');
+        expect(request.request.params.get('size')).toBe('10');
+        expect(request.request.params.has('filtro')).toBeFalse();
+
+        request.flush({content: [], totalElements: 0});
+    });
+
     it('deve detalhar por id', () => {
         service
             .detalhar(3)

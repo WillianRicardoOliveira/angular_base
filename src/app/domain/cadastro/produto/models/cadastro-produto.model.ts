@@ -17,6 +17,7 @@ export interface ProdutoLista {
 }
 
 export interface ProdutoDetalhe extends ProdutoLista {
+    estocavel: boolean;
     unidadeMedida: number;
     codigoUnidadeMedida: string;
     descricaoUnidadeMedida: string;

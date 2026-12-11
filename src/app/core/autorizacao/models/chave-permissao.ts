@@ -6,6 +6,10 @@ export enum ChavePermissao {
     ProdutoEditar = 'CADASTRO_PRODUTO_EDITAR',
     ProdutoExcluir = 'CADASTRO_PRODUTO_EXCLUIR',
 
+    EstoqueEntradaRegistrar = 'ESTOQUE_ENTRADA_REGISTRAR',
+    EstoqueEntradaEstornar = 'ESTOQUE_ENTRADA_ESTORNAR',
+    EstoqueConsultar = 'ESTOQUE_CONSULTAR',
+
     MarcaCriar = 'CADASTRO_MARCA_CRIAR',
     MarcaListar = 'CADASTRO_MARCA_LISTAR',
     MarcaDetalhar = 'CADASTRO_MARCA_DETALHAR',
@@ -14,6 +18,9 @@ export enum ChavePermissao {
 
     PlataformaOrganizacaoCriar =
         'PLATAFORMA_ORGANIZACAO_CRIAR',
+    PlataformaTenantListar =
+        'PLATAFORMA_TENANT_LISTAR',
+
     PlataformaOrganizacaoListar =
         'PLATAFORMA_ORGANIZACAO_LISTAR',
     PlataformaOrganizacaoDetalhar =

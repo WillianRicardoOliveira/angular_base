@@ -1,0 +1,175 @@
+<section aria-labelledby="titulo-saldo-estoque">
+    <h1 id="titulo-saldo-estoque">Saldo de estoque</h1>
+
+    @if (organizacaoPronta) {
+        <form [formGroup]="formulario" (ngSubmit)="consultar()">
+            <div>
+                <label for="saldo-estabelecimento">Estabelecimento</label>
+                <select id="saldo-estabelecimento" formControlName="idEstabelecimento" required
+                    [attr.disabled]="estornando ? '' : null">
+                    <option [ngValue]="null" disabled>Selecione um estabelecimento</option>
+                    @for (estabelecimento of estabelecimentos; track estabelecimento.id) {
+                        <option [ngValue]="estabelecimento.id">{{ estabelecimento.nome }}</option>
+                    }
+                </select>
+                @if (carregandoEstabelecimentos) {
+                    <p role="status">Carregando estabelecimentos...</p>
+                } @else if (erroEstabelecimentos) {
+                    <p role="alert">{{ erroEstabelecimentos }}</p>
+                } @else if (estabelecimentos.length === 0) {
+                    <p role="status">Nenhum estabelecimento autorizado para consultar o estoque.</p>
+                }
+            </div>
+
+            <fieldset [disabled]="estornando || formulario.controls.idEstabelecimento.invalid">
+                <legend>Produto</legend>
+                <label for="saldo-filtro-produto">Código ou nome do produto</label>
+                <input #filtroProduto id="saldo-filtro-produto" type="search" maxlength="100"
+                    (keydown.enter)="$event.preventDefault(); pesquisarProdutos(filtroProduto.value)">
+                <button type="button" (click)="pesquisarProdutos(filtroProduto.value)">Buscar produtos</button>
+
+                @if (carregandoProdutos) {
+                    <p role="status">Buscando produtos...</p>
+                }
+                @if (erroProdutos) {
+                    <p role="alert">{{ erroProdutos }}</p>
+                }
+                @if (paginaProdutos; as pagina) {
+                    @for (produto of pagina.content; track produto.id) {
+                        <div>
+                            <label>
+                                <input type="radio" formControlName="idProduto" [value]="produto.id">
+                                {{ produto.codigo }} — {{ produto.nome }} ({{ produto.codigoUnidadeMedida }})
+                            </label>
+                        </div>
+                    } @empty {
+                        <p role="status">Nenhum produto encontrado.</p>
+                    }
+
+                    @if (pagina.page > 0 || (pagina.page + 1) * pagina.size < pagina.totalElements) {
+                        <div role="group" aria-label="Paginação de produtos">
+                            <button type="button" [disabled]="pagina.page === 0"
+                                (click)="pesquisarProdutos(filtroProduto.value, pagina.page - 1)">Anterior</button>
+                            <span>Página {{ pagina.page + 1 }}</span>
+                            <button type="button" [disabled]="(pagina.page + 1) * pagina.size >= pagina.totalElements"
+                                (click)="pesquisarProdutos(filtroProduto.value, pagina.page + 1)">Próxima</button>
+                        </div>
+                    }
+                }
+            </fieldset>
+
+            <button type="submit" [disabled]="estornando || formulario.invalid || carregandoSaldo">Consultar saldo</button>
+        </form>
+
+        @if (carregandoSaldo) {
+            <p role="status">Consultando saldo...</p>
+        }
+        @if (saldo; as resultado) {
+            <p role="status">Saldo físico: <strong>{{ resultado.saldoFisico }} {{ resultado.codigoUnidadeMedida }}</strong></p>
+        }
+        @if (erroSaldo) {
+            <p role="alert">{{ erroSaldo }}</p>
+        }
+
+        <section aria-labelledby="titulo-historico-estoque">
+            <h2 id="titulo-historico-estoque">Histórico de movimentos</h2>
+            <form (submit)="$event.preventDefault(); filtrarHistorico()">
+                <fieldset [disabled]="formulario.invalid || estornando">
+                    <legend>Filtrar movimentos</legend>
+                    <label for="historico-referencia">Referência de origem</label>
+                    <input id="historico-referencia" type="search" maxlength="160"
+                        [formControl]="filtroReferencia" aria-describedby="historico-referencia-ajuda">
+                    <small id="historico-referencia-ajuda">Informe a referência completa. Deixe em branco para listar todos os movimentos.</small>
+                    <button type="submit" [disabled]="filtroReferencia.invalid || carregandoHistorico">Filtrar</button>
+                </fieldset>
+            </form>
+            @if (carregandoHistorico) {
+                <p role="status">Consultando movimentos...</p>
+            }
+            @if (erroHistorico) {
+                <p role="alert">{{ erroHistorico }}</p>
+            }
+            @if (historico; as pagina) {
+                @if (pagina.content.length > 0) {
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Movimento</th>
+                                <th scope="col">Tipo</th>
+                                <th scope="col">Quantidade</th>
+                                <th scope="col">Registro</th>
+                                <th scope="col">Origem</th>
+                                @if (podeEstornar) {
+                                    <th scope="col">Ações</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (movimento of pagina.content; track movimento.id) {
+                                <tr>
+                                    <td>{{ movimento.id }}</td>
+                                    <td>{{ movimento.tipo === 'ENTRADA' ? 'Entrada' : 'Estorno' }}</td>
+                                    <td>{{ movimento.quantidade }}</td>
+                                    <td>{{ movimento.registradoEm.replace('T', ' ') }}</td>
+                                    <td>
+                                        @if (movimento.idMovimentoOriginal !== null) {
+                                            Entrada {{ movimento.idMovimentoOriginal }}. {{ movimento.motivoEstorno }}
+                                        } @else {
+                                            {{ movimento.referenciaOrigem }}
+                                        }
+                                    </td>
+                                    @if (podeEstornar) {
+                                        <td>
+                                            @if (movimento.entradaEstornada) {
+                                                <span>Já estornada</span>
+                                            } @else if (movimento.tipo === 'ENTRADA') {
+                                                <button type="button" [disabled]="estornando"
+                                                    [attr.aria-label]="'Estornar entrada ' + movimento.id"
+                                                    (click)="iniciarEstorno(movimento.id)">Estornar</button>
+                                            }
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                } @else {
+                    <p role="status">Nenhum movimento encontrado nesta página.</p>
+                }
+
+                @if (pagina.page > 0 || (pagina.page + 1) * pagina.size < pagina.totalElements) {
+                    <div role="group" aria-label="Paginação do histórico">
+                        <button type="button" [disabled]="pagina.page === 0"
+                            (click)="carregarHistorico(pagina.page - 1)">Anterior</button>
+                        <span>Página {{ pagina.page + 1 }}</span>
+                        <button type="button" [disabled]="(pagina.page + 1) * pagina.size >= pagina.totalElements"
+                            (click)="carregarHistorico(pagina.page + 1)">Próxima</button>
+                    </div>
+                }
+            }
+            @if (entradaParaEstorno !== null && podeEstornar) {
+                <form (submit)="$event.preventDefault(); confirmarEstorno()">
+                    <fieldset [disabled]="estornando">
+                        <legend>Estornar entrada {{ entradaParaEstorno }}</legend>
+                        <label for="saldo-motivo-estorno">Motivo do estorno</label>
+                        <textarea id="saldo-motivo-estorno" [formControl]="motivoEstorno"
+                            maxlength="250" required></textarea>
+                        @if (motivoEstorno.touched && motivoEstorno.invalid) {
+                            <p role="status">Informe o motivo do estorno.</p>
+                        }
+                        <button type="submit">Confirmar estorno</button>
+                        <button type="button" (click)="cancelarEstorno()">Cancelar</button>
+                    </fieldset>
+                    @if (estornando) {
+                        <p role="status">Confirmando estorno...</p>
+                    }
+                    @if (erroEstorno) {
+                        <p role="alert">{{ erroEstorno }}</p>
+                    }
+                </form>
+            }
+        </section>
+    } @else {
+        <p role="status">Selecione uma organização para consultar o saldo.</p>
+    }
+</section>

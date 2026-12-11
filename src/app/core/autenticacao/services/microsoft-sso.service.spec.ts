@@ -5,7 +5,7 @@ import {
     AuthenticationResult,
     IPublicClientApplication
 } from '@azure/msal-browser';
-import {of} from 'rxjs';
+import {firstValueFrom, of} from 'rxjs';
 
 import {
     requisicaoLoginSso
@@ -16,6 +16,7 @@ import {MicrosoftSsoService} from './microsoft-sso.service';
 describe('MicrosoftSsoService', () => {
     let service: MicrosoftSsoService;
     let msalServiceMock: jasmine.SpyObj<MsalService>;
+    let resolverMsal: jasmine.Spy;
     let instanciaMsalMock:
         jasmine.SpyObj<IPublicClientApplication>;
 
@@ -24,6 +25,7 @@ describe('MicrosoftSsoService', () => {
             jasmine.createSpyObj<IPublicClientApplication>(
                 'IPublicClientApplication',
                 [
+                    'initialize',
                     'setActiveAccount',
                     'clearCache'
                 ]
@@ -38,12 +40,16 @@ describe('MicrosoftSsoService', () => {
                 }
             );
 
+        resolverMsal = jasmine.createSpy('resolverMsal').and.returnValue(msalServiceMock);
+        instanciaMsalMock.initialize.and.returnValue(Promise.resolve());
+        instanciaMsalMock.clearCache.and.returnValue(Promise.resolve());
+
         TestBed.configureTestingModule({
             providers: [
                 MicrosoftSsoService,
                 {
                     provide: MsalService,
-                    useValue: msalServiceMock
+                    useFactory: resolverMsal
                 }
             ]
         });
@@ -51,11 +57,13 @@ describe('MicrosoftSsoService', () => {
         service = TestBed.inject(MicrosoftSsoService);
     });
 
-    it('deve ser criado', () => {
+    it('deve ser criado sem resolver nem inicializar o MSAL', () => {
         expect(service).toBeTruthy();
+        expect(resolverMsal).not.toHaveBeenCalled();
+        expect(instanciaMsalMock.initialize).not.toHaveBeenCalled();
     });
 
-    it('deve autenticar e retornar o access token Microsoft', () => {
+    it('deve autenticar e retornar o access token Microsoft', async () => {
         const conta = {
             homeAccountId: 'home-account-id',
             environment: 'login.microsoftonline.com',
@@ -74,9 +82,7 @@ describe('MicrosoftSsoService', () => {
             of(resultado)
         );
 
-        service.login().subscribe((token) => {
-            expect(token).toBe('access-token-microsoft');
-        });
+        expect(await firstValueFrom(service.login())).toBe('access-token-microsoft');
 
         expect(
             msalServiceMock.loginPopup
@@ -85,6 +91,39 @@ describe('MicrosoftSsoService', () => {
         expect(
             instanciaMsalMock.setActiveAccount
         ).toHaveBeenCalledOnceWith(conta);
+    });
+
+    it('deve compartilhar a inicializacao entre chamadas concorrentes', async () => {
+        let liberarInicializacao!: () => void;
+        instanciaMsalMock.initialize.and.returnValue(new Promise<void>(resolve => {
+            liberarInicializacao = resolve;
+        }));
+
+        const primeira = service.limparCacheLocal();
+        const segunda = service.limparCacheLocal();
+
+        expect(resolverMsal).toHaveBeenCalledTimes(1);
+        expect(instanciaMsalMock.initialize).toHaveBeenCalledTimes(1);
+        expect(instanciaMsalMock.clearCache).not.toHaveBeenCalled();
+
+        liberarInicializacao();
+        await Promise.all([primeira, segunda]);
+
+        expect(instanciaMsalMock.clearCache).toHaveBeenCalledTimes(2);
+    });
+
+    it('deve tentar inicializar novamente depois de uma falha', async () => {
+        const falha = new Error('Falha ao inicializar o MSAL');
+        instanciaMsalMock.initialize.and.callFake(() => Promise.reject(falha));
+
+        await expectAsync(service.limparCacheLocal()).toBeRejectedWith(falha);
+        expect(instanciaMsalMock.clearCache).not.toHaveBeenCalled();
+
+        instanciaMsalMock.initialize.and.returnValue(Promise.resolve());
+        await service.limparCacheLocal();
+
+        expect(instanciaMsalMock.initialize).toHaveBeenCalledTimes(2);
+        expect(instanciaMsalMock.clearCache).toHaveBeenCalledTimes(1);
     });
 
     it('deve limpar o cache local do MSAL', async () => {

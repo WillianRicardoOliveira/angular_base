@@ -48,7 +48,6 @@ import {
 } from '@/domain/configuracao/configuracao-inicial/services/configuracao-inicial.service';
 
 import {
-    MENU,
     MenuSidebarComponent
 } from './menu-sidebar.component';
 
@@ -462,22 +461,20 @@ describe('MenuSidebarComponent', () => {
         }
     );
 
-    it(
-        'deve remover menus sem permissao',
-        () => {
+    it('deve exibir a entrada de estoque somente com a permissão de registro', () => {
+        const permissao = ChavePermissao.EstoqueEntradaRegistrar;
+        const grupoEstoque = () => component.menu.find(item => item.name === 'Estoque');
 
-            expect(
-                component.menu
-            ).toEqual(
-                MENU
-            );
+        expect(grupoEstoque()).toBeUndefined();
+        expect(component.menuConfiguracoes).toEqual([]);
 
-            expect(
-                component
-                    .menuConfiguracoes
-            ).toEqual([]);
-        }
-    );
+        autorizacaoServiceMock.possuiPermissao.and.callFake(
+            (chave: ChavePermissao) => chave === permissao
+        );
+        estadoAutorizacaoSubject.next({ carregado: true, permissoes: new Set([permissao]) });
+
+        expect(grupoEstoque()?.children?.map(item => item.path)).toEqual([['/estoque/entradas']]);
+    });
 
     it(
         'deve reconstruir menus quando a autorizacao mudar',
@@ -527,6 +524,22 @@ describe('MenuSidebarComponent', () => {
         }
     );
 
+    it('deve exibir a listagem de clientes para o operador de consulta', () => {
+        const permissaoListagem = ChavePermissao.PlataformaTenantListar;
+        autorizacaoServiceMock.possuiPermissao.and.callFake(
+            (permissao: ChavePermissao) => permissao === permissaoListagem
+        );
+        estadoAutorizacaoSubject.next({
+            carregado: true,
+            permissoes: new Set([permissaoListagem])
+        });
+
+        const plataforma = component.menuConfiguracoes.find(item => item.name === 'Plataforma');
+        expect(plataforma?.children?.map(item => item.path)).toEqual([
+            ['/plataforma/organizacoes']
+        ]);
+    });
+
     it(
         'deve manter somente Plataforma durante a configuracao inicial',
         () => {
@@ -573,8 +586,7 @@ describe('MenuSidebarComponent', () => {
                             item.name
                     )
             ).toEqual([
-                'Organizacoes',
-                'Convites'
+                'Organizacoes'
             ]);
 
             const configuracao =

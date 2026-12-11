@@ -4,10 +4,8 @@ import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@a
 import localePt from '@angular/common/locales/pt';
 import { BrowserModule } from '@angular/platform-browser';
 import {
-    inject,
     LOCALE_ID,
-    NgModule,
-    provideAppInitializer
+    NgModule
 } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
@@ -241,11 +239,6 @@ registerLocaleData(localePt);
             provide: MSAL_INSTANCE,
             useFactory: criarInstanciaMsal
         },
-        provideAppInitializer(() => {
-            const instanciaMsal = inject(MSAL_INSTANCE);
-
-            return instanciaMsal.initialize();
-        }),
         MsalService,
         {
             provide: HTTP_INTERCEPTORS,

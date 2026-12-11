@@ -42,17 +42,24 @@ export class UsuarioAutenticadoService {
             const usuario =
                 jwt_decode<TokenPayload>(token);
 
+            if (usuario?.origem !== 'PLATAFORMA' && usuario?.origem !== 'TENANT') {
+                this.logout();
+                return;
+            }
+
             this.usuarioSubject.next(usuario);
         } catch {
-            this.tokenService.excluirTokens();
-            this.autorizacaoService.limpar();
-            this.usuarioSubject.next(null);
+            this.logout();
         }
     }
 
     retornarUser():
         Observable<TokenPayload | null> {
         return this.usuarioSubject.asObservable();
+    }
+
+    retornarOrigem(): TokenPayload['origem'] | null {
+        return this.usuarioSubject.value?.origem ?? null;
     }
 
     retornarToken(): string {

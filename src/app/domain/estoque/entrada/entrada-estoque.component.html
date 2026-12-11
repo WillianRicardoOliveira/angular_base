@@ -1,0 +1,99 @@
+<section aria-labelledby="titulo-entrada-estoque">
+    <h1 id="titulo-entrada-estoque">Entrada de estoque</h1>
+
+    @if (organizacaoPronta) {
+        <form [formGroup]="formulario" (ngSubmit)="registrar()">
+            <fieldset [disabled]="salvando">
+                <legend>Dados da entrada</legend>
+
+                <div>
+                    <label for="entrada-estabelecimento">Estabelecimento</label>
+                    <select id="entrada-estabelecimento" formControlName="idEstabelecimento" required>
+                        <option [ngValue]="null" disabled>Selecione um estabelecimento</option>
+                        @for (estabelecimento of estabelecimentos; track estabelecimento.id) {
+                            <option [ngValue]="estabelecimento.id">{{ estabelecimento.nome }}</option>
+                        }
+                    </select>
+                    @if (carregandoEstabelecimentos) {
+                        <p role="status">Carregando estabelecimentos...</p>
+                    } @else if (erroEstabelecimentos) {
+                        <p role="alert">{{ erroEstabelecimentos }}</p>
+                    } @else if (estabelecimentos.length === 0) {
+                        <p role="status">Nenhum estabelecimento autorizado para registrar entradas.</p>
+                    }
+                </div>
+
+                <fieldset [disabled]="formulario.controls.idEstabelecimento.invalid">
+                    <legend>Produto</legend>
+                    <label for="entrada-filtro-produto">Código ou nome do produto</label>
+                    <input #filtroProduto id="entrada-filtro-produto" type="search" maxlength="100"
+                        (keydown.enter)="$event.preventDefault(); pesquisarProdutos(filtroProduto.value)">
+                    <button type="button" (click)="pesquisarProdutos(filtroProduto.value)">Buscar produtos</button>
+
+                    @if (carregandoProdutos) {
+                        <p role="status">Buscando produtos...</p>
+                    }
+                    @if (erroBuscaProdutos) {
+                        <p role="alert">{{ erroBuscaProdutos }}</p>
+                    }
+                    @if (paginaProdutos; as pagina) {
+                        @for (produto of pagina.content; track produto.id) {
+                            <div>
+                                <label>
+                                    <input type="radio" formControlName="idProduto" [value]="produto.id">
+                                    {{ produto.codigo }} — {{ produto.nome }} ({{ produto.codigoUnidadeMedida }})
+                                </label>
+                            </div>
+                        } @empty {
+                            <p role="status">Nenhum produto encontrado.</p>
+                        }
+
+                        @if (pagina.page > 0 || (pagina.page + 1) * pagina.size < pagina.totalElements) {
+                            <div role="group" aria-label="Paginação de produtos">
+                                <button type="button" [disabled]="pagina.page === 0"
+                                    (click)="pesquisarProdutos(filtroProduto.value, pagina.page - 1)">Anterior</button>
+                                <span>Página {{ pagina.page + 1 }}</span>
+                                <button type="button" [disabled]="(pagina.page + 1) * pagina.size >= pagina.totalElements"
+                                    (click)="pesquisarProdutos(filtroProduto.value, pagina.page + 1)">Próxima</button>
+                            </div>
+                        }
+                    }
+                </fieldset>
+
+                <div>
+                    <label for="entrada-quantidade">Quantidade</label>
+                    <input id="entrada-quantidade" type="text" inputmode="decimal" maxlength="20"
+                        aria-describedby="entrada-quantidade-ajuda" formControlName="quantidade" required>
+                    <small id="entrada-quantidade-ajuda">Use ponto como separador decimal, com até seis casas.</small>
+                </div>
+
+                <div>
+                    <label for="entrada-referencia">Referência de origem</label>
+                    <input id="entrada-referencia" type="text" maxlength="160"
+                        formControlName="referenciaOrigem" required>
+                </div>
+
+                <button type="submit">Registrar entrada</button>
+            </fieldset>
+
+            @if (formulario.touched && formulario.invalid) {
+                <p role="status">Selecione o estabelecimento e o produto e preencha a quantidade e a referência de origem.</p>
+            }
+        </form>
+
+        @if (salvando) {
+            <p role="status">Registrando entrada...</p>
+        }
+        @if (confirmacao; as entrada) {
+            <p role="status">
+                Entrada {{ entrada.id }} registrada. Quantidade {{ entrada.quantidade }}.
+                Referência de origem: {{ entrada.referenciaOrigem }}.
+            </p>
+        }
+        @if (erro) {
+            <p role="alert">{{ erro }}</p>
+        }
+    } @else {
+        <p role="status">Selecione uma organização para registrar a entrada.</p>
+    }
+</section>

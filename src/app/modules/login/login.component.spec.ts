@@ -36,6 +36,7 @@ import {
 import {
     AutenticacaoService
 } from '@/core/autenticacao/services/autenticacao.service';
+import {UsuarioAutenticadoService} from '@/core/autenticacao/services/usuario-autenticado.service';
 import {
     MensagemAutenticacaoService
 } from '@/core/autenticacao/services/mensagem-autenticacao.service';
@@ -56,6 +57,8 @@ import {
 describe('LoginComponent', () => {
     let component: LoginComponent;
     let fixture: ComponentFixture<LoginComponent>;
+
+    const usuarioAutenticadoServiceMock = {retornarOrigem: jasmine.createSpy('retornarOrigem')};
 
     const autenticacaoServiceMock = {
         login: jasmine
@@ -130,6 +133,7 @@ describe('LoginComponent', () => {
     };
 
     beforeEach(async () => {
+        usuarioAutenticadoServiceMock.retornarOrigem.and.returnValue('TENANT');
         mensagemAutenticacaoServiceMock
             .obterMensagemLogin
             .and.returnValue(
@@ -156,6 +160,7 @@ describe('LoginComponent', () => {
                 MatInputModule
             ],
             providers: [
+                {provide: UsuarioAutenticadoService, useValue: usuarioAutenticadoServiceMock},
                 {
                     provide: AutenticacaoService,
                     useValue: autenticacaoServiceMock
@@ -376,6 +381,17 @@ describe('LoginComponent', () => {
         expect(
             routerMock.navigateByUrl
         ).toHaveBeenCalledOnceWith('/');
+    });
+
+    it('deve ir para a rota raiz apos login da plataforma sem carregar organizacoes', () => {
+        usuarioAutenticadoServiceMock.retornarOrigem.and.returnValue('PLATAFORMA');
+        component.loginForm.setValue({email: 'operador@teste.com', senha: '123456'});
+
+        component.login();
+
+        expect(contextoOrganizacaoServiceMock.carregarESelecionarPadrao).not.toHaveBeenCalled();
+        expect(permissoesUsuarioServiceMock.carregarPermissoes).toHaveBeenCalledTimes(1);
+        expect(routerMock.navigateByUrl).toHaveBeenCalledOnceWith('/');
     });
 
     it('deve redirecionar para returnUrl interna apos login comum', () => {

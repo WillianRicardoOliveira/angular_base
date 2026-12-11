@@ -1,8 +1,11 @@
 import {
+    inject,
     NgModule
 } from '@angular/core';
 
 import {
+    CanActivateFn,
+    Router,
     RouterModule,
     Routes
 } from '@angular/router';
@@ -14,6 +17,9 @@ import {
 import {
     NaoAutenticadoGuard
 } from '@/core/autenticacao/guards/nao-autenticado.guard';
+
+import { UsuarioAutenticadoService } from '@/core/autenticacao/services/usuario-autenticado.service';
+import { AutorizacaoService } from '@/core/autorizacao/services/autorizacao.service';
 
 import {
     PermissaoGuard
@@ -76,10 +82,6 @@ import {
 } from '@/domain/plataforma/organizacao/convite/aceite/aceite-convite-organizacao.component';
 
 import {
-    ConviteOrganizacaoComponent
-} from '@/domain/plataforma/organizacao/convite/convite-organizacao.component';
-
-import {
     OrganizacaoPlataformaComponent
 } from '@/domain/plataforma/organizacao/organizacao-plataforma.component';
 
@@ -93,6 +95,18 @@ import {
 
 import { CadastroProdutoComponent } from '@/domain/cadastro/produto/cadastro-produto.component';
 import { MarcaComponent } from '@/domain/cadastro/marca/marca.component';
+
+const DestinoInicialGuard: CanActivateFn = () => {
+    const origem = inject(UsuarioAutenticadoService).retornarOrigem();
+    if (origem === 'TENANT') {
+        return ConfiguracaoInicialGuard();
+    }
+    if (origem === 'PLATAFORMA'
+            && inject(AutorizacaoService).possuiPermissao(ChavePermissao.PlataformaTenantListar)) {
+        return inject(Router).createUrlTree(['/plataforma/organizacoes']);
+    }
+    return false;
+};
 
 const routes: Routes = [
     {
@@ -109,7 +123,7 @@ const routes: Routes = [
                 path: '',
                 pathMatch: 'full',
                 canActivate: [
-                    ConfiguracaoInicialGuard
+                    DestinoInicialGuard
                 ],
                 children: []
             },
@@ -132,22 +146,22 @@ const routes: Routes = [
                 data: {
                     permissao:
                         ChavePermissao
-                            .PlataformaOrganizacaoListar
+                            .PlataformaTenantListar
                 }
             },
             {
-                path:
-                    'plataforma/organizacoes/convites',
-                component:
-                    ConviteOrganizacaoComponent,
-                canActivate: [
-                    PermissaoGuard
-                ],
-                data: {
-                    permissao:
-                        ChavePermissao
-                            .PlataformaOrganizacaoListar
-                }
+                path: 'estoque/entradas',
+                loadComponent: () => import('./domain/estoque/entrada/entrada-estoque.component')
+                    .then(modulo => modulo.EntradaEstoqueComponent),
+                canActivate: [ConfiguracaoInicialGuard, PermissaoGuard],
+                data: { permissao: ChavePermissao.EstoqueEntradaRegistrar }
+            },
+            {
+                path: 'estoque/saldo',
+                loadComponent: () => import('./domain/estoque/saldo/saldo-estoque.component')
+                    .then(modulo => modulo.SaldoEstoqueComponent),
+                canActivate: [ConfiguracaoInicialGuard, PermissaoGuard],
+                data: { permissao: ChavePermissao.EstoqueConsultar }
             },
             {
                 path: 'cadastros/produtos',

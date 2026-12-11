@@ -56,6 +56,11 @@ export const AutenticacaoGuard = () => {
         return false;
     }
 
+    const origem = usuarioAutenticadoService.retornarOrigem();
+    if (origem === null) {
+        return false;
+    }
+
     if (
         autorizacaoService
             .permissoesCarregadas()
@@ -63,9 +68,11 @@ export const AutenticacaoGuard = () => {
         return true;
     }
 
-    return contextoOrganizacaoService
-        .carregarESelecionarPadrao()
-        .pipe(
+    const prepararContexto = origem === 'TENANT'
+        ? contextoOrganizacaoService.carregarESelecionarPadrao()
+        : of(null);
+
+    return prepararContexto.pipe(
             switchMap(() =>
                 permissoesUsuarioService
                     .carregarPermissoes()

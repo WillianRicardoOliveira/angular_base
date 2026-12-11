@@ -17,6 +17,7 @@ describe('CadastroProdutoComponent', () => {
     let autorizacao: jasmine.SpyObj<AutorizacaoService>;
     let contexto: BehaviorSubject<{ id: number; nome: string } | null>;
     const produto: ProdutoDetalhe = {
+        estocavel: false,
         id: 1,
         codigo: '9007199254740993',
         nome: 'Motor',
@@ -124,6 +125,39 @@ describe('CadastroProdutoComponent', () => {
             descricao: null,
             unidadeMedida: 7
         });
+    });
+
+    it('habilita estoque uma única vez e aguarda a confirmação sem perder a edição', () => {
+        const resposta = new Subject<null>();
+        api.atualizar.and.returnValue(resposta);
+        component.botaoEditar(produto.id);
+        component.formulario.patchValue({ nome: 'Motor em edição' });
+
+        component.habilitarEstoque();
+        component.habilitarEstoque();
+
+        expect(api.atualizar).toHaveBeenCalledOnceWith('cadastro/produto/1/estoque/habilitacao', null);
+        expect(component.estocavel).toBeFalse();
+        expect(component.salvando).toBeTrue();
+
+        resposta.next(null);
+        resposta.complete();
+        component.habilitarEstoque();
+
+        expect(component.estocavel).toBeTrue();
+        expect(component.salvando).toBeFalse();
+        expect(component.formulario.get('nome')?.value).toBe('Motor em edição');
+        expect(api.atualizar).toHaveBeenCalledTimes(1);
+    });
+
+    it('mantém o estoque desabilitado quando o comando falha', () => {
+        api.atualizar.and.returnValue(throwError(() => new Error('Falha na habilitação')));
+        component.botaoEditar(produto.id);
+
+        component.habilitarEstoque();
+
+        expect(component.estocavel).toBeFalse();
+        expect(component.salvando).toBeFalse();
     });
 
     it('somente DETALHAR permite consultar a unidade, sem abrir edição ou salvar', () => {

@@ -864,6 +864,24 @@ export const MENU:
                     permissao: ChavePermissao.MarcaListar
                 }
             ]
+        },
+        {
+            name: 'Estoque',
+            iconClasses: 'fas fa-boxes',
+            children: [
+                {
+                    name: 'Entrada de estoque',
+                    iconClasses: 'fas fa-box',
+                    path: ['/estoque/entradas'],
+                    permissao: ChavePermissao.EstoqueEntradaRegistrar
+                },
+                {
+                    name: 'Saldo de estoque',
+                    iconClasses: 'fas fa-boxes',
+                    path: ['/estoque/saldo'],
+                    permissao: ChavePermissao.EstoqueConsultar
+                }
+            ]
         }
     ];
 
@@ -883,18 +901,7 @@ export const MENU_CONFIGURACOES:
                     ],
                     permissao:
                         ChavePermissao
-                            .PlataformaOrganizacaoListar
-                },
-                {
-                    name: 'Convites',
-                    iconClasses:
-                        'fas fa-envelope',
-                    path: [
-                        '/plataforma/organizacoes/convites'
-                    ],
-                    permissao:
-                        ChavePermissao
-                            .PlataformaOrganizacaoListar
+                            .PlataformaTenantListar
                 }
             ]
         },

@@ -157,6 +157,21 @@ describe('UsuarioAutenticadoService', () => {
             });
     });
 
+    for (const [descricao, origem] of [['ausente', undefined], ['invalida', 'OUTRA']] as const) {
+        it('deve limpar a sessao quando a origem estiver ' + descricao, () => {
+            const token = criarToken({...criarPayload(), origem});
+            tokenServiceMock.possuiToken.and.returnValue(true);
+            tokenServiceMock.retornarToken.and.returnValue(token);
+
+            const service = criarService();
+
+            expect(tokenServiceMock.excluirTokens).toHaveBeenCalledTimes(1);
+            expect(autorizacaoServiceMock.limpar).toHaveBeenCalledTimes(1);
+            expect(service.retornarOrigem()).toBeNull();
+            service.retornarUser().pipe(take(1)).subscribe(usuario => expect(usuario).toBeNull());
+        });
+    }
+
     it('deve limpar tokens, permissões e usuário no logout', () => {
         const service = criarService();
 
@@ -206,13 +221,14 @@ describe('UsuarioAutenticadoService', () => {
             id: 1,
             sub: 'usuario@teste.com',
             jti: 'jti-token',
+            origem: 'TENANT',
             iss: 'erp-api-test',
             exp: 4102444800
         };
     }
 
     function criarToken(
-        payload: TokenPayload
+        payload: object
     ): string {
         const cabecalho =
             codificarBase64Url({

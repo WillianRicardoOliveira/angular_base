@@ -26,6 +26,7 @@ import {
 import {
     AutenticacaoService
 } from '@/core/autenticacao/services/autenticacao.service';
+import {UsuarioAutenticadoService} from '@/core/autenticacao/services/usuario-autenticado.service';
 import {
     MensagemAutenticacaoService
 } from '@/core/autenticacao/services/mensagem-autenticacao.service';
@@ -58,6 +59,7 @@ export class LoginComponent implements OnInit {
         private formBuilder: FormBuilder,
         private service:
             AutenticacaoService,
+        private usuarioAutenticadoService: UsuarioAutenticadoService,
         private permissoesUsuarioService:
             PermissoesUsuarioService,
         private contextoOrganizacaoService:
@@ -222,9 +224,14 @@ export class LoginComponent implements OnInit {
 
     private carregarPermissoesAposLogin():
         Observable<void> {
-        return this.contextoOrganizacaoService
-            .carregarESelecionarPadrao()
-            .pipe(
+        const origem = this.usuarioAutenticadoService.retornarOrigem();
+        const prepararContexto = origem === 'TENANT'
+            ? this.contextoOrganizacaoService.carregarESelecionarPadrao()
+            : origem === 'PLATAFORMA'
+                ? of(null)
+                : throwError(() => new Error('Origem da sessao invalida.'));
+
+        return prepararContexto.pipe(
                 switchMap(() =>
                     this.permissoesUsuarioService
                         .carregarPermissoes()

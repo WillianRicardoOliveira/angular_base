@@ -35,7 +35,8 @@ describe('AutenticacaoGuard', () => {
     const usuarioAutenticadoServiceMock = {
         estaLogado: jasmine.createSpy(
             'estaLogado'
-        )
+        ),
+        retornarOrigem: jasmine.createSpy('retornarOrigem')
     };
 
     const autorizacaoServiceMock = {
@@ -65,6 +66,7 @@ describe('AutenticacaoGuard', () => {
 
     beforeEach(() => {
         routerMock.navigate.calls.reset();
+        usuarioAutenticadoServiceMock.retornarOrigem.and.returnValue('TENANT');
 
         usuarioAutenticadoServiceMock
             .estaLogado
@@ -220,6 +222,27 @@ describe('AutenticacaoGuard', () => {
         expect(
             routerMock.navigate
         ).not.toHaveBeenCalled();
+    });
+
+    it('deve restaurar a sessao da plataforma sem carregar organizacoes', async () => {
+        usuarioAutenticadoServiceMock.estaLogado.and.returnValue(true);
+        usuarioAutenticadoServiceMock.retornarOrigem.and.returnValue('PLATAFORMA');
+        autorizacaoServiceMock.permissoesCarregadas.and.returnValue(false);
+
+        const permitido = await firstValueFrom(executarGuard() as Observable<boolean>);
+
+        expect(permitido).toBeTrue();
+        expect(contextoOrganizacaoServiceMock.carregarESelecionarPadrao).not.toHaveBeenCalled();
+        expect(permissoesUsuarioServiceMock.carregarPermissoes).toHaveBeenCalledTimes(1);
+    });
+
+    it('deve bloquear restauracao de sessao sem origem reconhecida', () => {
+        usuarioAutenticadoServiceMock.estaLogado.and.returnValue(true);
+        usuarioAutenticadoServiceMock.retornarOrigem.and.returnValue(null);
+
+        expect(executarGuard()).toBeFalse();
+        expect(contextoOrganizacaoServiceMock.carregarESelecionarPadrao).not.toHaveBeenCalled();
+        expect(permissoesUsuarioServiceMock.carregarPermissoes).not.toHaveBeenCalled();
     });
 
     it('deve carregar permissoes mesmo quando nao houver organizacao disponivel', async () => {

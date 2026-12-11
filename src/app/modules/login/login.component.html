@@ -191,43 +191,6 @@
                     </mat-card-actions>
                 </form>
 
-                <div
-                    class="login-divider"
-                    aria-hidden="true"
-                >
-                    <span></span>
-                    <strong>ou continue com</strong>
-                    <span></span>
-                </div>
-
-                <button
-                    class="microsoft-button"
-                    type="button"
-                    [disabled]="isAuthLoading"
-                    [attr.aria-busy]="isAuthLoading"
-                    (click)="loginWithMicrosoft()"
-                >
-                    @if (isAuthLoading) {
-                        <i
-                            class="
-                                fas
-                                fa-circle-notch
-                                fa-spin
-                            "
-                            aria-hidden="true"
-                        ></i>
-
-                        <span>Acessando...</span>
-                    } @else {
-                        <i
-                            class="fab fa-microsoft"
-                            aria-hidden="true"
-                        ></i>
-
-                        <span>Entrar com Microsoft</span>
-                    }
-                </button>
-
                 <p class="login-card__help">
                     <i
                         class="fas fa-lock"

@@ -24,6 +24,13 @@ export interface Pagina<T> {
     totalElements: number;
 }
 
+export interface TenantResumo {
+    id: number;
+    subdominio: string;
+    estadoCicloVida: string;
+    acessoHabilitado: boolean;
+}
+
 export interface SalvarOrganizacaoPlataforma {
     nome: string;
 }
@@ -91,6 +98,24 @@ export class OrganizacaoPlataformaService {
             {
                 params
             }
+        );
+    }
+
+    listarTenants(
+        page = 0,
+        size = 10,
+        filtro?: string
+    ): Observable<Pagina<TenantResumo>> {
+        let params = new HttpParams().set('page', page).set('size', size);
+        const subdominio = filtro?.trim();
+
+        if (subdominio) {
+            params = params.set('filtro', subdominio);
+        }
+
+        return this.http.get<Pagina<TenantResumo>>(
+            `${this.api}/plataforma/tenant`,
+            {params}
         );
     }
 
