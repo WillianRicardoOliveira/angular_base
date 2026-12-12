@@ -5,63 +5,64 @@
 </app-cabecalho-pagina>
 
 @if (isLista) {
-    <section class="content">
-        <mat-card class="card">
-            <mat-card-header class="card-header">
-                <mat-card-title class="card-title">Clientes</mat-card-title>
-                <mat-card-actions class="card-tools search">
-                    <form class="grid-search-field" (ngSubmit)="carregarTenants(0)">
-                        <input
-                            type="search"
-                            class="form-control"
-                            name="filtroTenants"
-                            placeholder="Pesquisar por subdominio"
-                            aria-label="Pesquisar por subdominio"
-                            [(ngModel)]="filtroTenants">
-                        <button type="submit" mat-icon-button aria-label="Pesquisar clientes">
-                            <mat-icon aria-hidden="true">search</mat-icon>
-                        </button>
-                    </form>
-                </mat-card-actions>
-            </mat-card-header>
+    <app-grid
+        [totalRegistros]="totalTenants"
+        [lista]="linhasClientes"
+        [coluna]="colunasClientes"
+        [camposExibidos]="camposClientes"
+        [filtro]="filtroTenants"
+        [paginacao]="paginacaoClientes"
+        [placeholderPesquisa]="'Pesquisar por subdomínio...'"
+        [ariaLabelPesquisa]="'Pesquisar clientes por subdomínio'"
+        [b_adicionar]="podeCadastrar"
+        [textoAdicionar]="'Novo cliente'"
+        [b_editar]="false"
+        [b_excluir]="false"
+        (pesquisa)="pesquisarClientes($event)"
+        (adicionar)="abrirCadastro()"
+        (p_paginacao)="carregarTenants($event.page, $event.size)">
+    </app-grid>
+}
 
-            <mat-card-content class="card-body">
-                <table class="table table-striped">
-                    <thead>
-                        <tr>
-                            <th scope="col">ID</th>
-                            <th scope="col">Subdominio</th>
-                            <th scope="col">Estado</th>
-                            <th scope="col">Acesso</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @for (tenant of tenants; track tenant.id) {
-                            <tr>
-                                <td>{{ tenant.id }}</td>
-                                <td>{{ tenant.subdominio }}</td>
-                                <td>{{ tenant.estadoCicloVida }}</td>
-                                <td>{{ tenant.acessoHabilitado ? 'Habilitado' : 'Bloqueado' }}</td>
-                            </tr>
-                        } @empty {
-                            <tr>
-                                <td class="grid-empty-cell" colspan="4">Nenhum cliente encontrado.</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </mat-card-content>
+@if (cadastroAberto && podeCadastrar) {
+    <div class="formulario">
+        <section class="content">
+            <form (submit)="$event.preventDefault(); confirmarCadastro()">
+                <div class="row">
+                    <div class="col-md-12 titulo-formulario">Novo cliente</div>
+                </div>
 
-            <mat-card-actions class="card-footer centraliza-paginator">
-                <mat-paginator
-                    class="cor-paginator"
-                    [length]="totalTenants"
-                    [pageIndex]="paginaTenants"
-                    [pageSize]="tamanhoPaginaTenants"
-                    [pageSizeOptions]="[10, 20]"
-                    (page)="carregarTenants($event.pageIndex, $event.pageSize)">
-                </mat-paginator>
-            </mat-card-actions>
-        </mat-card>
-    </section>
+                <div class="row">
+                    <div class="col-md-2 titulo-campo">Subdomínio</div>
+                    <div class="col-md-10">
+                        <mat-form-field appearance="outline" class="full-width">
+                            <mat-label>Subdomínio</mat-label>
+                            <input matInput [formControl]="subdominioCadastro" [readonly]="cadastrando"
+                                maxlength="63" autocomplete="off" required>
+                            <mat-hint>Use letras, números ou hífens, sem começar ou terminar com hífen.</mat-hint>
+                            @if (subdominioCadastro.invalid) {
+                                <mat-error>Informe um subdomínio válido.</mat-error>
+                            }
+                        </mat-form-field>
+                    </div>
+                </div>
+
+                @if (cadastrando) {
+                    <p role="status">Cadastrando cliente...</p>
+                }
+                @if (erroCadastro) {
+                    <p role="alert">{{ erroCadastro }}</p>
+                }
+
+                <div class="row">
+                    <div class="col-md-12 botao">
+                        <button type="submit" mat-stroked-button color="primary"
+                            [disabled]="subdominioCadastro.invalid || cadastrando">Salvar</button>
+                        <button type="button" mat-stroked-button color="primary"
+                            (click)="cancelarCadastro()" [disabled]="cadastrando">Cancelar</button>
+                    </div>
+                </div>
+            </form>
+        </section>
+    </div>
 }

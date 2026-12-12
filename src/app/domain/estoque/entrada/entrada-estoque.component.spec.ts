@@ -1,7 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 
+import { ChavePermissao } from '@/core/autorizacao/models/chave-permissao';
+import { AutorizacaoService } from '@/core/autorizacao/services/autorizacao.service';
 import { ContextoOrganizacaoService } from '@/core/organizacao/services/contexto-organizacao.service';
 import { EntradaEstoqueConfirmada, EntradaEstoqueService, EstabelecimentoParaEntrada, PaginaProdutosParaEntrada } from '../services/entrada-estoque.service';
 import { EntradaEstoqueComponent } from './entrada-estoque.component';
@@ -10,6 +13,7 @@ describe('EntradaEstoqueComponent', () => {
     let fixture: ComponentFixture<EntradaEstoqueComponent>;
     let component: EntradaEstoqueComponent;
     let service: jasmine.SpyObj<EntradaEstoqueService>;
+    let autorizacao: jasmine.SpyObj<AutorizacaoService>;
     let organizacao: BehaviorSubject<{ id: number }>;
 
     const dados = {
@@ -29,10 +33,14 @@ describe('EntradaEstoqueComponent', () => {
         organizacao = new BehaviorSubject({ id: 10 });
         service = jasmine.createSpyObj<EntradaEstoqueService>('EntradaEstoqueService', ['registrar', 'pesquisarProdutos', 'listarEstabelecimentos']);
         service.listarEstabelecimentos.and.returnValue(of([{ id: dados.idEstabelecimento, nome: 'Matriz' }]));
+        autorizacao = jasmine.createSpyObj<AutorizacaoService>('AutorizacaoService', ['possuiPermissao']);
+        autorizacao.possuiPermissao.and.returnValue(false);
         TestBed.configureTestingModule({
             imports: [EntradaEstoqueComponent],
             providers: [
+                provideRouter([]),
                 { provide: EntradaEstoqueService, useValue: service },
+                { provide: AutorizacaoService, useValue: autorizacao },
                 { provide: ContextoOrganizacaoService, useValue: {
                     retornarOrganizacaoProntaObservable: () => organizacao.asObservable()
                 } }
@@ -55,6 +63,33 @@ describe('EntradaEstoqueComponent', () => {
         expect(primeiraEntrada).toEqual({ ...dados, chaveIdempotencia: jasmine.any(String) });
         expect(service.registrar.calls.mostRecent().args[0]).toEqual(primeiraEntrada);
         expect(component.confirmacao).toEqual(confirmacao);
+    });
+
+    it('exibe o atalho de saldo apenas com a permissão e usa os IDs da confirmação', () => {
+        autorizacao.possuiPermissao.and.returnValue(false);
+        const entradaConfirmada = { ...confirmacao, idEstabelecimento: 31, idProduto: 32 };
+        service.registrar.and.returnValue(of(entradaConfirmada));
+        component.registrar();
+        fixture.detectChanges();
+
+        const tela: HTMLElement = fixture.nativeElement;
+        const seletorAtalho = 'a[href*="/estoque/saldo"]';
+        expect(tela.querySelector(seletorAtalho)).toBeNull();
+
+        autorizacao.possuiPermissao.and.callFake(chave => chave === ChavePermissao.EstoqueConsultar);
+        fixture.detectChanges();
+
+        const atalho = tela.querySelector<HTMLAnchorElement>(seletorAtalho);
+        const parametros = new URLSearchParams(atalho?.search);
+        expect(atalho?.textContent).toContain('Consultar saldo deste produto');
+        expect(parametros.get('idEstabelecimento')).toBe('31');
+        expect(parametros.get('idProduto')).toBe('32');
+        expect(parametros.get('idOrganizacao')).toBe('10');
+
+        organizacao.next({ id: 20 });
+        fixture.detectChanges();
+
+        expect(tela.querySelector(seletorAtalho)).toBeNull();
     });
 
     it('mantém a referência confirmada visível depois de limpar o formulário', () => {

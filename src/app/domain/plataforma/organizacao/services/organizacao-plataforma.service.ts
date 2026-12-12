@@ -31,6 +31,16 @@ export interface TenantResumo {
     acessoHabilitado: boolean;
 }
 
+export interface DadosCadastroTenant {
+    subdominio: string;
+    chaveIdempotencia: string;
+}
+
+export interface CadastroTenantConfirmado {
+    estado: 'CRIADO' | 'REPETIDO';
+    tenantId: number;
+}
+
 export interface SalvarOrganizacaoPlataforma {
     nome: string;
 }
@@ -99,6 +109,10 @@ export class OrganizacaoPlataformaService {
                 params
             }
         );
+    }
+
+    cadastrarTenant(dados: DadosCadastroTenant): Observable<CadastroTenantConfirmado> {
+        return this.http.post<CadastroTenantConfirmado>(`${this.api}/plataforma/tenant`, dados);
     }
 
     listarTenants(

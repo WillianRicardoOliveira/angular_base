@@ -79,8 +79,23 @@
                     <label for="historico-referencia">Referência de origem</label>
                     <input id="historico-referencia" type="search" maxlength="160"
                         [formControl]="filtroReferencia" aria-describedby="historico-referencia-ajuda">
-                    <small id="historico-referencia-ajuda">Informe a referência completa. Deixe em branco para listar todos os movimentos.</small>
-                    <button type="submit" [disabled]="filtroReferencia.invalid || carregandoHistorico">Filtrar</button>
+                    <small id="historico-referencia-ajuda">Informe a referência completa ou deixe o campo em branco para buscar sem referência.</small>
+                    <div>
+                        <label for="historico-data-inicial">Data inicial</label>
+                        <input id="historico-data-inicial" type="date" [formControl]="filtroDataInicial"
+                            [attr.aria-invalid]="periodoInvalido"
+                            [attr.aria-describedby]="periodoInvalido ? 'historico-periodo-invalido' : null">
+                    </div>
+                    <div>
+                        <label for="historico-data-final">Data final</label>
+                        <input id="historico-data-final" type="date" [formControl]="filtroDataFinal"
+                            [attr.aria-invalid]="periodoInvalido"
+                            [attr.aria-describedby]="periodoInvalido ? 'historico-periodo-invalido' : null">
+                    </div>
+                    @if (periodoInvalido) {
+                        <p id="historico-periodo-invalido" role="alert">A data inicial deve ser anterior ou igual à data final.</p>
+                    }
+                    <button type="submit" [disabled]="filtroReferencia.invalid || periodoInvalido || carregandoHistorico">Filtrar</button>
                 </fieldset>
             </form>
             @if (carregandoHistorico) {
@@ -91,6 +106,7 @@
             }
             @if (historico; as pagina) {
                 @if (pagina.content.length > 0) {
+                    <button type="button" (click)="exportarHistoricoCsv()">Exportar página em CSV</button>
                     <table>
                         <thead>
                             <tr>

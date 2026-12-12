@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { distinctUntilChanged, finalize, Subscription } from 'rxjs';
 
 import { ChavePermissao } from '@/core/autorizacao/models/chave-permissao';
@@ -32,7 +33,7 @@ export class SaldoEstoqueComponent {
     private filtroProdutosAplicado = '';
     private consultaSaldo?: Subscription;
     private consultaHistorico?: Subscription;
-    private referenciaHistoricoAplicada = '';
+    private filtrosHistoricoAplicados = { referencia: '', dataInicial: '', dataFinal: '' };
 
     readonly formulario = this.builder.group({
         idEstabelecimento: this.builder.control<number | null>(null, Validators.required),
@@ -50,6 +51,8 @@ export class SaldoEstoqueComponent {
     paginaProdutos: PaginaProdutosParaEntrada | null = null;
     saldo: SaldoEstoque | null = null;
     readonly filtroReferencia = this.builder.nonNullable.control('', Validators.maxLength(160));
+    readonly filtroDataInicial = this.builder.nonNullable.control('');
+    readonly filtroDataFinal = this.builder.nonNullable.control('');
     historico: PaginaMovimentosEstoque | null = null;
     erroHistorico: string | null = null;
     carregandoHistorico = false;
@@ -65,11 +68,14 @@ export class SaldoEstoqueComponent {
     }
 
     constructor() {
+        let destinoInicial = this.lerDestinoInicial();
         this.formulario.controls.idProduto.valueChanges
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(() => {
                 this.filtroReferencia.reset();
-                this.referenciaHistoricoAplicada = '';
+                this.filtroDataInicial.reset();
+                this.filtroDataFinal.reset();
+                this.filtrosHistoricoAplicados = { referencia: '', dataInicial: '', dataFinal: '' };
                 this.limparEstorno();
                 this.limparSaldo();
             });
@@ -89,7 +95,13 @@ export class SaldoEstoqueComponent {
                 this.estabelecimentos = [];
                 this.erroEstabelecimentos = null;
                 this.formulario.reset();
-                if (this.organizacaoPronta) { this.carregarEstabelecimentos(); }
+                if (this.organizacaoPronta) {
+                    const destino = destinoInicial;
+                    destinoInicial = null;
+                    this.carregarEstabelecimentos(destino && destino.idOrganizacao === this.idOrganizacao
+                        ? { idEstabelecimento: destino.idEstabelecimento, idProduto: destino.idProduto }
+                        : null);
+                }
             });
     }
 
@@ -125,9 +137,19 @@ export class SaldoEstoqueComponent {
         this.carregarHistorico(0);
     }
 
+    get periodoInvalido(): boolean {
+        const inicio = this.filtroDataInicial.value;
+        const fim = this.filtroDataFinal.value;
+        return !!inicio && !!fim && inicio > fim;
+    }
+
     filtrarHistorico(): void {
-        if (this.filtroReferencia.invalid || this.estornando) { return; }
-        this.referenciaHistoricoAplicada = this.filtroReferencia.value.trim();
+        if (this.filtroReferencia.invalid || this.periodoInvalido || this.estornando) { return; }
+        this.filtrosHistoricoAplicados = {
+            referencia: this.filtroReferencia.value.trim(),
+            dataInicial: this.filtroDataInicial.value,
+            dataFinal: this.filtroDataFinal.value
+        };
         this.carregarHistorico(0);
     }
 
@@ -137,15 +159,55 @@ export class SaldoEstoqueComponent {
 
         this.limparHistorico();
         this.carregandoHistorico = true;
-        const consulta = this.referenciaHistoricoAplicada
-            ? this.service.consultarHistorico(idEstabelecimento, idProduto, pagina, undefined, this.referenciaHistoricoAplicada)
-            : this.service.consultarHistorico(idEstabelecimento, idProduto, pagina);
-        this.consultaHistorico = consulta
+        const { referencia, dataInicial, dataFinal } = this.filtrosHistoricoAplicados;
+        const filtros: [size?: number, referencia?: string, dataInicial?: string, dataFinal?: string] = [];
+        if (dataInicial || dataFinal) {
+            filtros.push(undefined, referencia, dataInicial, dataFinal);
+        } else if (referencia) {
+            filtros.push(undefined, referencia);
+        }
+        this.consultaHistorico = this.service.consultarHistorico(idEstabelecimento, idProduto, pagina, ...filtros)
             .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => { this.carregandoHistorico = false; }))
             .subscribe({
                 next: historico => { this.historico = historico; },
                 error: () => { this.erroHistorico = 'Não foi possível consultar o histórico.'; }
             });
+    }
+
+    exportarHistoricoCsv(): void {
+        const pagina = this.historico;
+        if (!pagina?.content.length) { return; }
+
+        const cabecalho = [
+            'Movimento', 'Tipo', 'Quantidade', 'Registro', 'Referência de origem',
+            'Entrada original', 'Motivo do estorno', 'Entrada estornada'
+        ];
+        const linhas = pagina.content.map(movimento => [
+            movimento.id,
+            movimento.tipo === 'ENTRADA' ? 'Entrada' : 'Estorno',
+            movimento.quantidade,
+            movimento.registradoEm,
+            movimento.referenciaOrigem,
+            movimento.idMovimentoOriginal,
+            movimento.motivoEstorno,
+            movimento.tipo === 'ENTRADA' ? (movimento.entradaEstornada ? 'Sim' : 'Não') : null
+        ]);
+        const csv = [cabecalho, ...linhas]
+            .map(linha => linha.map(valor => this.celulaCsv(valor)).join(';'))
+            .join('\r\n');
+
+        const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `historico-estoque-pagina-${pagina.page + 1}.csv`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 0);
+    }
+
+    private celulaCsv(valor: string | number | null): string {
+        const texto = String(valor ?? '');
+        const protegido = /^[\t\r\n]|^\s*[=+\-@＝＋－＠]/u.test(texto) ? `'${texto}` : texto;
+        return `"${protegido.replace(/"/g, '""')}"`;
     }
 
     get podeEstornar(): boolean {
@@ -214,12 +276,49 @@ export class SaldoEstoqueComponent {
         this.erroHistorico = null;
     }
 
-    private carregarEstabelecimentos(): void {
+    private lerDestinoInicial(): { idOrganizacao: number; idEstabelecimento: number; idProduto: number } | null {
+        const parametros = inject(ActivatedRoute).snapshot.queryParamMap;
+        const idOrganizacao = Number(parametros.get('idOrganizacao'));
+        const idEstabelecimento = Number(parametros.get('idEstabelecimento'));
+        const idProduto = Number(parametros.get('idProduto'));
+        if (!Number.isSafeInteger(idOrganizacao) || idOrganizacao <= 0
+            || !Number.isSafeInteger(idEstabelecimento) || idEstabelecimento <= 0
+            || !Number.isSafeInteger(idProduto) || idProduto <= 0) {
+            return null;
+        }
+        return { idOrganizacao, idEstabelecimento, idProduto };
+    }
+
+    private selecionarDestinoInicial(destino: { idEstabelecimento: number; idProduto: number }): void {
+        const { idEstabelecimento, idProduto } = destino;
+        if (this.formulario.controls.idEstabelecimento.value !== null) { return; }
+        if (!this.estabelecimentos.some(estabelecimento => estabelecimento.id === idEstabelecimento)) {
+            this.erroSaldo = 'O estabelecimento sugerido não está disponível para consulta.';
+            return;
+        }
+
+        this.carregandoSaldo = true;
+        this.consultaSaldo = this.service.consultarSaldo(idEstabelecimento, idProduto)
+            .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => { this.carregandoSaldo = false; }))
+            .subscribe({
+                next: saldo => {
+                    this.formulario.setValue(destino, { emitEvent: false });
+                    this.saldo = saldo;
+                    this.carregarHistorico(0);
+                },
+                error: () => { this.erroSaldo = 'Não foi possível abrir o saldo sugerido. Selecione o produto para consultar.'; }
+            });
+    }
+
+    private carregarEstabelecimentos(destinoInicial: { idEstabelecimento: number; idProduto: number } | null): void {
         this.carregandoEstabelecimentos = true;
         this.consultaEstabelecimentos = this.service.listarEstabelecimentos()
             .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => { this.carregandoEstabelecimentos = false; }))
             .subscribe({
-                next: estabelecimentos => { this.estabelecimentos = estabelecimentos; },
+                next: estabelecimentos => {
+                    this.estabelecimentos = estabelecimentos;
+                    if (destinoInicial) { this.selecionarDestinoInicial(destinoInicial); }
+                },
                 error: () => { this.erroEstabelecimentos = 'Não foi possível carregar os estabelecimentos.'; }
             });
     }

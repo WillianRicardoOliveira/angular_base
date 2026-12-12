@@ -56,29 +56,38 @@ export interface PaginaProdutosParaEntrada {
     size: number;
 }
 
+export type OperacaoEstoque = 'entrada' | 'saida';
+
 @Injectable({ providedIn: 'root' })
 export class EntradaEstoqueService {
     private readonly api = `${environment.api}/estoque/entradas`;
+    private readonly apiSaidas = `${environment.api}/estoque/saidas`;
 
     constructor(private readonly http: HttpClient) {}
 
-    listarEstabelecimentos(): Observable<EstabelecimentoParaEntrada[]> {
-        return this.http.get<EstabelecimentoParaEntrada[]>(`${this.api}/estabelecimentos`);
+    listarEstabelecimentos(operacao: OperacaoEstoque = 'entrada'): Observable<EstabelecimentoParaEntrada[]> {
+        const api = operacao === 'saida' ? this.apiSaidas : this.api;
+        return this.http.get<EstabelecimentoParaEntrada[]>(`${api}/estabelecimentos`);
     }
 
     pesquisarProdutos(
-        idEstabelecimento: number, filtro = '', page = 0, size = 20
+        idEstabelecimento: number, filtro = '', page = 0, size = 20, operacao: OperacaoEstoque = 'entrada'
     ): Observable<PaginaProdutosParaEntrada> {
         const params = new HttpParams()
             .set('idEstabelecimento', idEstabelecimento)
             .set('filtro', filtro)
             .set('page', page)
             .set('size', size);
-        return this.http.get<PaginaProdutosParaEntrada>(`${this.api}/produtos`, { params });
+        const api = operacao === 'saida' ? this.apiSaidas : this.api;
+        return this.http.get<PaginaProdutosParaEntrada>(`${api}/produtos`, { params });
     }
 
     estornar(idEntrada: number, dados: DadosEstornoEstoque): Observable<EstornoEstoqueConfirmado> {
         return this.http.post<EstornoEstoqueConfirmado>(`${this.api}/${idEntrada}/estorno`, dados);
+    }
+
+    registrarSaida(dados: DadosEntradaEstoque): Observable<EntradaEstoqueConfirmada> {
+        return this.http.post<EntradaEstoqueConfirmada>(this.apiSaidas, dados);
     }
 
     registrar(dados: DadosEntradaEstoque): Observable<EntradaEstoqueConfirmada> {

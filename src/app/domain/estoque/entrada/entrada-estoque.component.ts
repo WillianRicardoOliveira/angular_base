@@ -2,20 +2,24 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize, Subscription } from 'rxjs';
 
+import { ChavePermissao } from '@/core/autorizacao/models/chave-permissao';
+import { AutorizacaoService } from '@/core/autorizacao/services/autorizacao.service';
 import { ContextoOrganizacaoService } from '@/core/organizacao/services/contexto-organizacao.service';
-import { EntradaEstoqueConfirmada, EntradaEstoqueService, EstabelecimentoParaEntrada, PaginaProdutosParaEntrada } from '../services/entrada-estoque.service';
+import { EntradaEstoqueConfirmada, EntradaEstoqueService, EstabelecimentoParaEntrada, OperacaoEstoque, PaginaProdutosParaEntrada } from '../services/entrada-estoque.service';
 
 @Component({
     selector: 'app-entrada-estoque',
     standalone: true,
-    imports: [ReactiveFormsModule],
+    imports: [ReactiveFormsModule, RouterLink],
     templateUrl: './entrada-estoque.component.html'
 })
 export class EntradaEstoqueComponent {
     private readonly builder = inject(FormBuilder);
     private readonly service = inject(EntradaEstoqueService);
+    private readonly autorizacao = inject(AutorizacaoService);
     private readonly destroyRef = inject(DestroyRef);
     private readonly chavesPendentes = new Map<string, string>();
     private idOrganizacao: number | null = null;
@@ -23,6 +27,10 @@ export class EntradaEstoqueComponent {
     private consultaProdutos?: Subscription;
     private filtroProdutosAplicado = '';
     private consultaEstabelecimentos?: Subscription;
+
+    readonly operacao: OperacaoEstoque = inject(ActivatedRoute).snapshot.data['operacao'] === 'saida'
+        ? 'saida' : 'entrada';
+    readonly nomeOperacao = this.operacao === 'saida' ? 'saída' : 'entrada';
 
     readonly formulario = this.builder.nonNullable.group({
         idEstabelecimento: this.builder.control<number | null>(null, [Validators.required, Validators.min(1), Validators.pattern(/^[0-9]+$/)]),
@@ -39,6 +47,18 @@ export class EntradaEstoqueComponent {
     salvando = false;
     confirmacao: EntradaEstoqueConfirmada | null = null;
     erro: string | null = null;
+
+    get parametrosConsultaSaldo(): { idOrganizacao: number; idEstabelecimento: number; idProduto: number } | null {
+        const idOrganizacao = this.idOrganizacao;
+        const entrada = this.confirmacao;
+        if (idOrganizacao === null || entrada === null) { return null; }
+
+        return { idOrganizacao, idEstabelecimento: entrada.idEstabelecimento, idProduto: entrada.idProduto };
+    }
+
+    get podeConsultarSaldo(): boolean {
+        return this.autorizacao.possuiPermissao(ChavePermissao.EstoqueConsultar);
+    }
 
     get organizacaoPronta(): boolean {
         return this.idOrganizacao !== null;
@@ -71,7 +91,10 @@ export class EntradaEstoqueComponent {
 
     private carregarEstabelecimentos(): void {
         this.carregandoEstabelecimentos = true;
-        this.consultaEstabelecimentos = this.service.listarEstabelecimentos()
+        const consulta = this.operacao === 'saida'
+            ? this.service.listarEstabelecimentos('saida')
+            : this.service.listarEstabelecimentos();
+        this.consultaEstabelecimentos = consulta
             .pipe(
                 takeUntilDestroyed(this.destroyRef),
                 finalize(() => { this.carregandoEstabelecimentos = false; })
@@ -89,7 +112,10 @@ export class EntradaEstoqueComponent {
         this.limparSelecaoProduto();
         this.carregandoProdutos = true;
         if (pagina === undefined) { this.filtroProdutosAplicado = filtro.trim(); }
-        this.consultaProdutos = this.service.pesquisarProdutos(idEstabelecimento, this.filtroProdutosAplicado, pagina ?? 0)
+        const consulta = this.operacao === 'saida'
+            ? this.service.pesquisarProdutos(idEstabelecimento, this.filtroProdutosAplicado, pagina ?? 0, undefined, 'saida')
+            : this.service.pesquisarProdutos(idEstabelecimento, this.filtroProdutosAplicado, pagina ?? 0);
+        this.consultaProdutos = consulta
             .pipe(
                 takeUntilDestroyed(this.destroyRef),
                 finalize(() => { this.carregandoProdutos = false; })
@@ -130,9 +156,11 @@ export class EntradaEstoqueComponent {
         this.erro = null;
         this.salvando = true;
 
-        this.envio = this.service.registrar({
-            idEstabelecimento, idProduto, quantidade, referenciaOrigem: referencia, chaveIdempotencia
-        }).pipe(
+        const dados = { idEstabelecimento, idProduto, quantidade, referenciaOrigem: referencia, chaveIdempotencia };
+        const requisicao = this.operacao === 'saida'
+            ? this.service.registrarSaida(dados)
+            : this.service.registrar(dados);
+        this.envio = requisicao.pipe(
             takeUntilDestroyed(this.destroyRef),
             finalize(() => { this.salvando = false; })
         ).subscribe({
@@ -145,8 +173,8 @@ export class EntradaEstoqueComponent {
                 const rejeicaoConfirmada = falha instanceof HttpErrorResponse
                     && falha.status >= 400 && falha.status < 500 && falha.status !== 408;
                 this.erro = rejeicaoConfirmada
-                    ? 'A entrada foi rejeitada. Confira os dados e sua permissão de registro.'
-                    : 'O resultado da entrada é incerto. Reenvie os mesmos dados nesta tela para evitar duplicidade.';
+                    ? `A ${this.nomeOperacao} foi rejeitada. Confira os dados e sua permissão de registro.`
+                    : `O resultado da ${this.nomeOperacao} é incerto. Reenvie os mesmos dados nesta tela para evitar duplicidade.`;
             }
         });
     }

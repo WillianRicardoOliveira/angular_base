@@ -1,10 +1,10 @@
 <section aria-labelledby="titulo-entrada-estoque">
-    <h1 id="titulo-entrada-estoque">Entrada de estoque</h1>
+    <h1 id="titulo-entrada-estoque">{{ operacao === 'saida' ? 'Saída' : 'Entrada' }} de estoque</h1>
 
     @if (organizacaoPronta) {
         <form [formGroup]="formulario" (ngSubmit)="registrar()">
             <fieldset [disabled]="salvando">
-                <legend>Dados da entrada</legend>
+                <legend>Dados da {{ nomeOperacao }}</legend>
 
                 <div>
                     <label for="entrada-estabelecimento">Estabelecimento</label>
@@ -19,7 +19,7 @@
                     } @else if (erroEstabelecimentos) {
                         <p role="alert">{{ erroEstabelecimentos }}</p>
                     } @else if (estabelecimentos.length === 0) {
-                        <p role="status">Nenhum estabelecimento autorizado para registrar entradas.</p>
+                        <p role="status">Nenhum estabelecimento autorizado para registrar {{ nomeOperacao }}.</p>
                     }
                 </div>
 
@@ -73,7 +73,7 @@
                         formControlName="referenciaOrigem" required>
                 </div>
 
-                <button type="submit">Registrar entrada</button>
+                <button type="submit">Registrar {{ nomeOperacao }}</button>
             </fieldset>
 
             @if (formulario.touched && formulario.invalid) {
@@ -82,18 +82,24 @@
         </form>
 
         @if (salvando) {
-            <p role="status">Registrando entrada...</p>
+            <p role="status">Registrando {{ nomeOperacao }}...</p>
         }
         @if (confirmacao; as entrada) {
             <p role="status">
-                Entrada {{ entrada.id }} registrada. Quantidade {{ entrada.quantidade }}.
+                {{ operacao === 'saida' ? 'Saída' : 'Entrada' }} {{ entrada.id }} registrada. Quantidade {{ entrada.quantidade }}.
                 Referência de origem: {{ entrada.referenciaOrigem }}.
             </p>
+            @if (podeConsultarSaldo && parametrosConsultaSaldo; as parametros) {
+                <a [routerLink]="['/estoque/saldo']"
+                    [queryParams]="parametros">
+                    Consultar saldo deste produto
+                </a>
+            }
         }
         @if (erro) {
             <p role="alert">{{ erro }}</p>
         }
     } @else {
-        <p role="status">Selecione uma organização para registrar a entrada.</p>
+        <p role="status">Selecione uma organização para registrar a {{ nomeOperacao }}.</p>
     }
 </section>

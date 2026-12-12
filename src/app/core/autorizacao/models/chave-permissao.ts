@@ -20,6 +20,7 @@ export enum ChavePermissao {
         'PLATAFORMA_ORGANIZACAO_CRIAR',
     PlataformaTenantListar =
         'PLATAFORMA_TENANT_LISTAR',
+    PlataformaTenantProvisionar = 'PLATAFORMA_TENANT_PROVISIONAR',
 
     PlataformaOrganizacaoListar =
         'PLATAFORMA_ORGANIZACAO_LISTAR',

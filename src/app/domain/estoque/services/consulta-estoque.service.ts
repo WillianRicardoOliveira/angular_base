@@ -55,7 +55,8 @@ export class ConsultaEstoqueService {
     }
 
     consultarHistorico(
-        idEstabelecimento: number, idProduto: number, page = 0, size = 20, referencia = ''
+        idEstabelecimento: number, idProduto: number, page = 0, size = 20, referencia = '',
+        dataInicial = '', dataFinal = ''
     ): Observable<PaginaMovimentosEstoque> {
         const params = new HttpParams()
             .set('idEstabelecimento', idEstabelecimento)
@@ -64,7 +65,9 @@ export class ConsultaEstoqueService {
             .set('size', size);
 
         const termo = referencia.trim();
-        const parametros = termo ? params.set('referencia', termo) : params;
+        let parametros = termo ? params.set('referencia', termo) : params;
+        if (dataInicial) { parametros = parametros.set('dataInicial', dataInicial); }
+        if (dataFinal) { parametros = parametros.set('dataFinal', dataFinal); }
 
         return this.http.get<PaginaMovimentosEstoque>(`${this.api}/movimentos`, { params: parametros });
     }

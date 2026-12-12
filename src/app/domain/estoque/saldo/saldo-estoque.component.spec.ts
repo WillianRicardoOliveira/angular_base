@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, ParamMap } from '@angular/router';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 
 import { ChavePermissao } from '@/core/autorizacao/models/chave-permissao';
@@ -16,6 +17,7 @@ describe('SaldoEstoqueComponent', () => {
     let entradas: jasmine.SpyObj<EntradaEstoqueService>;
     let autorizacao: jasmine.SpyObj<AutorizacaoService>;
     let organizacao: BehaviorSubject<{ id: number }>;
+    let rota: { snapshot: { queryParamMap: ParamMap } };
 
     const selecao = { idEstabelecimento: 1, idProduto: 2 };
     const saldo: SaldoEstoque = {
@@ -45,6 +47,7 @@ describe('SaldoEstoqueComponent', () => {
 
     beforeEach(() => {
         organizacao = new BehaviorSubject({ id: 10 });
+        rota = { snapshot: { queryParamMap: convertToParamMap({}) } };
         service = jasmine.createSpyObj<ConsultaEstoqueService>(
             'ConsultaEstoqueService', ['listarEstabelecimentos', 'pesquisarProdutos', 'consultarSaldo', 'consultarHistorico']
         );
@@ -58,6 +61,7 @@ describe('SaldoEstoqueComponent', () => {
             imports: [SaldoEstoqueComponent],
             providers: [
                 { provide: ConsultaEstoqueService, useValue: service },
+                { provide: ActivatedRoute, useValue: rota },
                 { provide: EntradaEstoqueService, useValue: entradas },
                 { provide: AutorizacaoService, useValue: autorizacao },
                 { provide: ContextoOrganizacaoService, useValue: {
@@ -68,6 +72,61 @@ describe('SaldoEstoqueComponent', () => {
         fixture = TestBed.createComponent(SaldoEstoqueComponent);
         component = fixture.componentInstance;
         component.formulario.setValue(selecao);
+    });
+
+    it('seleciona o destino do atalho apenas depois de a API confirmar o saldo', () => {
+        const resposta = new Subject<SaldoEstoque>();
+        service.consultarSaldo.and.returnValue(resposta);
+        service.consultarHistorico.and.returnValue(of(historico));
+        rota.snapshot.queryParamMap = convertToParamMap({
+            idOrganizacao: '10',
+            idEstabelecimento: String(selecao.idEstabelecimento), idProduto: String(selecao.idProduto)
+        });
+
+        fixture.destroy();
+        fixture = TestBed.createComponent(SaldoEstoqueComponent);
+        component = fixture.componentInstance;
+
+        expect(service.consultarSaldo).toHaveBeenCalledOnceWith(selecao.idEstabelecimento, selecao.idProduto);
+        expect(component.formulario.getRawValue()).toEqual({ idEstabelecimento: null, idProduto: null });
+        expect(service.consultarHistorico).not.toHaveBeenCalled();
+
+        resposta.next(saldo);
+        resposta.complete();
+
+        expect(component.formulario.getRawValue()).toEqual(selecao);
+        expect(component.saldo).toEqual(saldo);
+        expect(service.consultarHistorico).toHaveBeenCalledOnceWith(selecao.idEstabelecimento, selecao.idProduto, 0);
+    });
+
+    for (const idOrganizacao of [undefined, '20']) {
+        it(`ignora o atalho com ${idOrganizacao ? 'outra organização' : 'organização ausente'}`, () => {
+            rota.snapshot.queryParamMap = convertToParamMap({
+                ...(idOrganizacao ? { idOrganizacao } : {}),
+                idEstabelecimento: String(selecao.idEstabelecimento),
+                idProduto: String(selecao.idProduto)
+            });
+
+            fixture.destroy();
+            fixture = TestBed.createComponent(SaldoEstoqueComponent);
+            component = fixture.componentInstance;
+
+            expect(service.consultarSaldo).not.toHaveBeenCalled();
+            expect(service.consultarHistorico).not.toHaveBeenCalled();
+            expect(component.formulario.getRawValue()).toEqual({ idEstabelecimento: null, idProduto: null });
+        });
+    }
+
+    it('não consulta o saldo de um estabelecimento sugerido fora da lista autorizada', () => {
+        rota.snapshot.queryParamMap = convertToParamMap({ idOrganizacao: '10', idEstabelecimento: '99', idProduto: '2' });
+
+        fixture.destroy();
+        fixture = TestBed.createComponent(SaldoEstoqueComponent);
+        component = fixture.componentInstance;
+
+        expect(service.consultarSaldo).not.toHaveBeenCalled();
+        expect(service.consultarHistorico).not.toHaveBeenCalled();
+        expect(component.formulario.getRawValue()).toEqual({ idEstabelecimento: null, idProduto: null });
     });
 
     it('mantém o filtro aplicado na paginação e reinicia a página em uma nova busca', () => {
@@ -128,6 +187,67 @@ describe('SaldoEstoqueComponent', () => {
             [idEstabelecimento, outroProduto, 0]
         ]);
         expect(component.filtroReferencia.value).toBe('');
+    });
+
+    it('exibe o erro e bloqueia a consulta quando o período está invertido', () => {
+        component.filtroDataInicial.setValue('2026-12-11');
+        component.filtroDataFinal.setValue('2026-12-01');
+        component.filtrarHistorico();
+        fixture.detectChanges();
+
+        const tela: HTMLElement = fixture.nativeElement;
+        const filtro = tela.querySelector<HTMLInputElement>('#historico-data-inicial')
+            ?.closest('form')?.querySelector<HTMLButtonElement>('button[type="submit"]');
+        expect(tela.querySelector('#historico-periodo-invalido')?.textContent)
+            .toContain('A data inicial deve ser anterior ou igual à data final.');
+        expect(filtro?.disabled).toBeTrue();
+        expect(service.consultarHistorico).not.toHaveBeenCalled();
+    });
+
+    it('mantém o período aplicado ao paginar e limpa as datas ao trocar de produto', () => {
+        const { idEstabelecimento, idProduto } = selecao;
+        service.consultarHistorico.and.returnValue(of(historico));
+
+        component.filtroReferencia.setValue('NF 123');
+        component.filtroDataInicial.setValue('2026-12-01');
+        component.filtroDataFinal.setValue('2026-12-11');
+        component.filtrarHistorico();
+        component.filtroDataFinal.setValue('2026-12-12');
+        component.carregarHistorico(1);
+        component.formulario.controls.idProduto.setValue(9);
+        component.carregarHistorico(0);
+
+        expect(service.consultarHistorico.calls.allArgs()).toEqual([
+            [idEstabelecimento, idProduto, 0, undefined, 'NF 123', '2026-12-01', '2026-12-11'],
+            [idEstabelecimento, idProduto, 1, undefined, 'NF 123', '2026-12-01', '2026-12-11'],
+            [idEstabelecimento, 9, 0]
+        ]);
+        expect(component.filtroDataInicial.value).toBe('');
+        expect(component.filtroDataFinal.value).toBe('');
+    });
+
+    it('exporta apenas a página atual com quantidade textual e referência protegida', async () => {
+        const movimento: MovimentoEstoque = {
+            ...historico.content[0], tipo: 'ENTRADA', quantidade: '1234567890123.123456',
+            referenciaOrigem: '=1+1;"documento"', idMovimentoOriginal: null, motivoEstorno: null
+        };
+        component.historico = { content: [movimento], totalElements: 3, page: 1, size: 1 };
+        const criarUrl = spyOn(URL, 'createObjectURL').and.returnValue('blob:historico-teste');
+        let nomeArquivo = '';
+        spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) {
+            nomeArquivo = this.download;
+        });
+
+        component.exportarHistoricoCsv();
+
+        expect(nomeArquivo).toBe('historico-estoque-pagina-2.csv');
+        expect(criarUrl).toHaveBeenCalledTimes(1);
+        const arquivo = criarUrl.calls.mostRecent().args[0] as Blob;
+        const linhas = (await arquivo.text()).split('\r\n');
+        expect(linhas.length).toBe(2);
+        expect(linhas[0]).toContain('"Referência de origem"');
+        expect(linhas[1]).toContain('"1234567890123.123456"');
+        expect(linhas[1]).toContain(`"'=1+1;""documento"""`);
     });
 
     it('exibe o saldo decimal com a precisão retornada pelo backend', () => {
