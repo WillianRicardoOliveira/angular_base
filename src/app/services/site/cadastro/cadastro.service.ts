@@ -22,7 +22,6 @@ export class CadastroService {
   }
 
   cadastrar(pessoaUsuario: PessoaUsuario): Observable<PessoaUsuario> {
-    console.log("SERVICE CADASTRO PESSOA :: ", pessoaUsuario)
     return this.service.cadastrar("pessoa/cadastrar", pessoaUsuario)
   }
 

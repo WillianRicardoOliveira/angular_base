@@ -41,10 +41,6 @@ export class PerfilComponent implements OnInit {
   }
 
   carregarFormulario() {
-
-    console.log("CADSTRO ::: ", this.cadastro)
-
-
     this.form = this.cadastroService.getCadastro()
     this.form?.patchValue({
         nome: this.cadastro.nome,
