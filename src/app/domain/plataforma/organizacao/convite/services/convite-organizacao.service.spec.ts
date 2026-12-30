@@ -27,7 +27,7 @@ describe('ConviteOrganizacaoService', () => {
         `${environment.api}/plataforma/organizacao/convite`;
 
     const convite = {
-        id: 4,
+        id: '4',
         nomeOrganizacao: 'Organizacao Exemplo',
         emailAdministrador: 'admin@empresa.com',
         criadoEm: '2026-08-26T10:00:00',
@@ -129,7 +129,7 @@ describe('ConviteOrganizacaoService', () => {
     });
 
     it('deve detalhar por id', () => {
-        service.detalhar(4).subscribe();
+        service.detalhar('4').subscribe();
 
         const request =
             httpTestingController.expectOne(
@@ -142,7 +142,7 @@ describe('ConviteOrganizacaoService', () => {
     });
 
     it('deve revogar', () => {
-        service.revogar(4).subscribe();
+        service.revogar('4').subscribe();
 
         const request =
             httpTestingController.expectOne(
@@ -155,7 +155,7 @@ describe('ConviteOrganizacaoService', () => {
     });
 
     it('deve reenviar', () => {
-        service.reenviar(4).subscribe();
+        service.reenviar('4').subscribe();
 
         const request =
             httpTestingController.expectOne(
@@ -204,7 +204,7 @@ describe('ConviteOrganizacaoService', () => {
         });
 
         request.flush({
-            idOrganizacao: 10,
+            idOrganizacao: '10',
             nomeOrganizacao: 'Organizacao Exemplo'
         });
     });
@@ -229,7 +229,7 @@ describe('ConviteOrganizacaoService', () => {
         });
 
         request.flush({
-            idOrganizacao: 10,
+            idOrganizacao: '10',
             nomeOrganizacao: 'Organizacao Exemplo'
         });
     });

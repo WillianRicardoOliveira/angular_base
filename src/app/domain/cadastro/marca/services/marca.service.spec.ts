@@ -29,7 +29,7 @@ describe('MarcaService', () => {
     const url = `${environment.api}/cadastro/marca`;
 
     const marca: MarcaLista = {
-        id: 5,
+        id: '5',
         nome: 'Marca Exemplo',
         status: 'ATIVO'
     };
@@ -123,7 +123,7 @@ describe('MarcaService', () => {
 
     it('deve atualizar uma marca', () => {
         const dados: MarcaAtualizacao = {
-            id: 5,
+            id: '5',
             nome: 'Marca Atualizada'
         };
 
@@ -139,7 +139,7 @@ describe('MarcaService', () => {
     });
 
     it('deve consultar uma marca por id', () => {
-        service.detalhar(5).subscribe();
+        service.detalhar('5').subscribe();
 
         const request =
             httpTestingController.expectOne(`${url}/5`);
@@ -149,7 +149,7 @@ describe('MarcaService', () => {
     });
 
     it('deve inativar e reativar uma marca por PUT', () => {
-        service.inativar(5).subscribe();
+        service.inativar('5').subscribe();
 
         const inativar =
             httpTestingController.expectOne(`${url}/5/inativar`);
@@ -161,7 +161,7 @@ describe('MarcaService', () => {
             status: 'INATIVO'
         });
 
-        service.reativar(5).subscribe();
+        service.reativar('5').subscribe();
 
         const reativar =
             httpTestingController.expectOne(`${url}/5/reativar`);
@@ -172,7 +172,7 @@ describe('MarcaService', () => {
     });
 
     it('deve excluir uma marca', () => {
-        service.excluir(5).subscribe();
+        service.excluir('5').subscribe();
 
         const request =
             httpTestingController.expectOne(`${url}/5`);

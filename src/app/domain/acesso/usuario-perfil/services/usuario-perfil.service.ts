@@ -26,12 +26,12 @@ import {
  */
 export interface AbrangenciaAtribuicao {
     tipo: string;
-    idAlvo: number;
+    idAlvo: string;
 }
 
 export interface VincularUsuarioPerfil {
-    idUsuario: number;
-    idPerfil: number;
+    idUsuario: string;
+    idPerfil: string;
 
     /**
      * Ausência ou null preserva a atribuição organizacional.
@@ -54,7 +54,7 @@ export class UsuarioPerfilService {
     ) {}
 
     listarPorUsuario(
-        idUsuario: number
+        idUsuario: string
     ): Observable<UsuarioPerfil[]> {
         return this.http
             .get<UsuarioPerfil[]>(
@@ -74,7 +74,7 @@ export class UsuarioPerfilService {
     }
 
     excluir(
-        id: number
+        id: string
     ): Observable<void> {
         return this.http
             .delete<void>(
@@ -83,7 +83,7 @@ export class UsuarioPerfilService {
     }
 
     detalhar(
-        id: number
+        id: string
     ): Observable<UsuarioPerfil> {
         return this.http
             .get<UsuarioPerfil>(

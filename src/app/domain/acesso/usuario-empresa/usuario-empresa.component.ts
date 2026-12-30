@@ -1,3 +1,4 @@
+import {identificadorValido} from '@/core/identificador';
 import {
     Component,
     DestroyRef,
@@ -98,7 +99,7 @@ export class UsuarioEmpresaComponent
     private readonly destroyRef =
         inject(DestroyRef);
 
-    idUsuario = 0;
+    idUsuario = '';
 
     pagina =
         'Empresas do usuario';
@@ -224,13 +225,10 @@ export class UsuarioEmpresaComponent
                 .get('idUsuario');
 
         this.idUsuario =
-            Number(parametro);
+            parametro ?? '';
 
         if (
-            !Number.isInteger(
-                this.idUsuario
-            ) ||
-            this.idUsuario <= 0
+            !identificadorValido(this.idUsuario)
         ) {
             void this.router.navigate([
                 '/acesso/usuarios'
@@ -360,7 +358,7 @@ export class UsuarioEmpresaComponent
         this.carregarEmpresas('');
     }
 
-    botaoEditar(id: number): void {
+    botaoEditar(id: string): void {
         if (!this.podeEditar) {
             return;
         }
@@ -371,7 +369,7 @@ export class UsuarioEmpresaComponent
         );
     }
 
-    botaoVisualizar(id: number): void {
+    botaoVisualizar(id: string): void {
         if (!this.podeDetalhar) {
             return;
         }
@@ -453,7 +451,7 @@ export class UsuarioEmpresaComponent
             });
     }
 
-    botaoExcluir(id: number): void {
+    botaoExcluir(id: string): void {
         if (!this.podeExcluir) {
             return;
         }
@@ -615,7 +613,7 @@ export class UsuarioEmpresaComponent
     }
 
     private carregarFormulario(
-        id: number,
+        id: string,
         visualizacao: boolean
     ): void {
         this.service

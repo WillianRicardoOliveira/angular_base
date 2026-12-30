@@ -1,7 +1,12 @@
+import {UsuarioAutenticadoService} from '@/core/autenticacao/services/usuario-autenticado.service';
+import {MatDialog} from '@angular/material/dialog';
 import {
     Component,
     DestroyRef,
     HostBinding,
+    HostListener,
+    inject,
+    signal,
     OnInit,
     Renderer2
 } from '@angular/core';
@@ -54,6 +59,11 @@ export class MainComponent implements OnInit {
     @HostBinding('class')
     class = 'wrapper';
 
+    private readonly usuario = inject(UsuarioAutenticadoService);
+    private readonly dialogos = inject(MatDialog);
+    private readonly sessao = this.usuario.retornarGeracaoSessao();
+    readonly areaBloqueada = signal(false);
+
     ui!: Observable<UiState>;
 
     configuracaoCarregando = false;
@@ -76,9 +86,40 @@ export class MainComponent implements OnInit {
         this.ui =
             this.store.select('ui');
 
+        this.usuario.retornarUser()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => this.verificarSessao());
+        this.contextoOrganizacaoService.bloqueioArea
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => this.bloquearArea());
+
         this.configurarEstadoVisual();
 
         this.configurarTema();
+    }
+
+    @HostListener('window:storage', ['$event'])
+    verificarAlteracaoExterna(evento: StorageEvent): void {
+        if (this.usuario.retornarOrigem() === 'TENANT') {
+            this.contextoOrganizacaoService.verificarTrocaExterna(evento);
+        }
+        this.verificarSessao();
+    }
+
+    @HostListener('window:pageshow')
+    verificarSessao(): void {
+        const contexto = this.contextoOrganizacaoService;
+        if (!this.usuario.retornarOrigem() || !this.usuario.sessaoAtual(this.sessao) ||
+            (this.usuario.retornarOrigem() === 'TENANT' &&
+                !contexto.contextoAtual(contexto.retornarGeracaoContexto()))) {
+            this.bloquearArea();
+        }
+    }
+
+    private bloquearArea(): void {
+        if (this.areaBloqueada()) return;
+        this.areaBloqueada.set(true);
+        this.dialogos.closeAll();
     }
 
     onToggleMenuSidebar(): void {

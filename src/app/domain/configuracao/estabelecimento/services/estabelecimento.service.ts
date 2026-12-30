@@ -28,7 +28,7 @@ export interface Pagina<T> {
 }
 
 export interface CadastrarEstabelecimento {
-    idEmpresa: number;
+    idEmpresa: string;
     nome: string;
     tipo: TipoEstabelecimento;
     pais: string;
@@ -39,7 +39,7 @@ export interface CadastrarEstabelecimento {
 }
 
 export interface AtualizarEstabelecimento {
-    id: number;
+    id: string;
     nome: string;
     tipo: TipoEstabelecimento;
     pais: string;
@@ -67,7 +67,7 @@ export class EstabelecimentoService {
         size?: number,
         sort?: string,
         filtro?: string,
-        idEmpresa?: number
+        idEmpresa?: string
     ): Observable<Pagina<Estabelecimento>> {
         let params = new HttpParams();
 
@@ -136,7 +136,7 @@ export class EstabelecimentoService {
     }
 
     detalhar(
-        id: number
+        id: string
     ): Observable<Estabelecimento> {
         return this.http.get<Estabelecimento>(
             `${this.api}/configuracao/estabelecimento/${id}`
@@ -144,7 +144,7 @@ export class EstabelecimentoService {
     }
 
     excluir(
-        id: number
+        id: string
     ): Observable<void> {
         return this.http.delete<void>(
             `${this.api}/configuracao/estabelecimento/${id}`

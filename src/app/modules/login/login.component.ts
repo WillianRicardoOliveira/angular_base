@@ -1,5 +1,7 @@
+import {destinoLogin, RetornoConvite, voltarDoLogin} from '@/core/autenticacao/retorno-convite';
 import {
     Component,
+    OnDestroy,
     OnInit
 } from '@angular/core';
 import {
@@ -16,6 +18,8 @@ import {
 } from 'ngx-toastr';
 import {
     catchError,
+    EMPTY,
+    filter,
     finalize,
     Observable,
     of,
@@ -46,7 +50,7 @@ import {
     styleUrls: ['./login.component.scss'],
     standalone: false
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent implements OnInit, OnDestroy {
     loginForm!: FormGroup;
 
     isAuthLoading = false;
@@ -54,6 +58,7 @@ export class LoginComponent implements OnInit {
     isPasswordVisible = false;
 
     private returnUrl = '/';
+    private convite: string;
 
     constructor(
         private formBuilder: FormBuilder,
@@ -71,11 +76,13 @@ export class LoginComponent implements OnInit {
         private toastr: ToastrService,
         private mensagemAutenticacaoService:
             MensagemAutenticacaoService
-    ) {}
+    ) {
+        this.convite = RetornoConvite.consumir(router);
+    }
 
     ngOnInit(): void {
         this.returnUrl =
-            this.normalizarReturnUrl(
+            destinoLogin(
                 this.route.snapshot
                     .queryParamMap
                     .get('returnUrl')
@@ -129,10 +136,8 @@ export class LoginComponent implements OnInit {
             )
             .subscribe({
                 next: () => {
-                    this.router
-                        .navigateByUrl(
-                            this.returnUrl
-                        );
+                    voltarDoLogin(this.router, this.returnUrl, this.convite);
+                    this.convite = '';
                 },
                 error: (erro: unknown) => {
                     const mensagem =
@@ -166,9 +171,15 @@ export class LoginComponent implements OnInit {
 
         this.isAuthLoading = true;
 
+        const usuario = this.usuarioAutenticadoService;
+        const sessao = usuario.retornarGeracaoSessao();
+        const atual = () => usuario.sessaoAtual(sessao);
+
         this.microsoftSsoService
-            .login()
+            .login(atual)
             .pipe(
+                catchError(erro => atual() ? throwError(() => erro) : EMPTY),
+                filter(atual),
                 switchMap(
                     (tokenMicrosoft) =>
                         this.service
@@ -185,10 +196,8 @@ export class LoginComponent implements OnInit {
             )
             .subscribe({
                 next: () => {
-                    this.router
-                        .navigateByUrl(
-                            this.returnUrl
-                        );
+                    voltarDoLogin(this.router, this.returnUrl, this.convite);
+                    this.convite = '';
                 },
                 error: (erro: unknown) => {
                     const mensagem =
@@ -204,27 +213,16 @@ export class LoginComponent implements OnInit {
             });
     }
 
-    private normalizarReturnUrl(
-        returnUrl: string | null
-    ): string {
-        const url =
-            returnUrl?.trim() ?? '';
-
-        if (
-            !url ||
-            !url.startsWith('/') ||
-            url.startsWith('//') ||
-            url.startsWith('/login')
-        ) {
-            return '/';
-        }
-
-        return url;
+    ngOnDestroy(): void {
+        this.convite = '';
     }
 
     private carregarPermissoesAposLogin():
         Observable<void> {
-        const origem = this.usuarioAutenticadoService.retornarOrigem();
+        const usuario = this.usuarioAutenticadoService;
+        const sessao = usuario.retornarGeracaoSessao();
+        const atual = () => usuario.sessaoAtual(sessao);
+        const origem = usuario.retornarOrigem();
         const prepararContexto = origem === 'TENANT'
             ? this.contextoOrganizacaoService.carregarESelecionarPadrao()
             : origem === 'PLATAFORMA'
@@ -232,12 +230,14 @@ export class LoginComponent implements OnInit {
                 : throwError(() => new Error('Origem da sessao invalida.'));
 
         return prepararContexto.pipe(
+                filter(atual),
                 switchMap(() =>
                     this.permissoesUsuarioService
                         .carregarPermissoes()
                 ),
+                filter(atual),
                 catchError(
-                    (erro: unknown) =>
+                    (erro: unknown) => !atual() ? EMPTY :
                         this.service
                             .logout()
                             .pipe(

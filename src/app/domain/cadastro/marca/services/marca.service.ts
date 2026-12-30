@@ -51,25 +51,25 @@ export class MarcaService {
         return this.http.put<MarcaDetalhe>(this.api, dados);
     }
 
-    detalhar(id: number): Observable<MarcaDetalhe> {
+    detalhar(id: string): Observable<MarcaDetalhe> {
         return this.http.get<MarcaDetalhe>(`${this.api}/${id}`);
     }
 
-    inativar(id: number): Observable<MarcaDetalhe> {
+    inativar(id: string): Observable<MarcaDetalhe> {
         return this.http.put<MarcaDetalhe>(
             `${this.api}/${id}/inativar`,
             null
         );
     }
 
-    reativar(id: number): Observable<MarcaDetalhe> {
+    reativar(id: string): Observable<MarcaDetalhe> {
         return this.http.put<MarcaDetalhe>(
             `${this.api}/${id}/reativar`,
             null
         );
     }
 
-    excluir(id: number): Observable<void> {
+    excluir(id: string): Observable<void> {
         return this.http.delete<void>(`${this.api}/${id}`);
     }
 

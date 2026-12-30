@@ -14,6 +14,7 @@ import {
 
 import {
     catchError,
+    defer,
     finalize,
     from,
     Observable,
@@ -21,8 +22,7 @@ import {
     Subject,
     switchMap,
     takeUntil,
-    tap,
-    throwError
+    throwIfEmpty
 } from 'rxjs';
 
 import {
@@ -44,6 +44,8 @@ import {
 import {
     ContextoOrganizacaoService
 } from '@/core/organizacao/services/contexto-organizacao.service';
+
+import {destinoAposConfiguracao} from '@/domain/configuracao/configuracao-inicial/guards/configuracao-inicial-pendente.guard';
 
 import {
     EstadoConfiguracaoInicial
@@ -72,7 +74,7 @@ export class SeletorOrganizacaoComponent
         OrganizacaoDisponivel | null = null;
 
     idOrganizacaoSelecionada:
-        number | null = null;
+        string | null = null;
 
     carregando = false;
 
@@ -157,7 +159,7 @@ export class SeletorOrganizacaoComponent
     }
 
     trocarOrganizacao(
-        idOrganizacao: number | null
+        idOrganizacao: string | null
     ): void {
         if (
             !idOrganizacao ||
@@ -185,6 +187,7 @@ export class SeletorOrganizacaoComponent
                     idOrganizacao
                 );
         } catch {
+            this.contextoOrganizacaoService.bloqueioArea.next();
             this.trocando = false;
 
             this.contextoOrganizacaoService
@@ -201,96 +204,78 @@ export class SeletorOrganizacaoComponent
             return;
         }
 
-        this.permissoesUsuarioService
-            .carregarPermissoes()
-            .pipe(
-                tap(() => {
-                    permissoesCarregadas =
-                        true;
-                }),
-                switchMap(
-                    () =>
-                        this.configuracaoInicialService
-                            .consultar()
-                ),
-                switchMap(
-                    (configuracao) =>
-                        this.processarOrganizacaoSelecionada(
-                            configuracao
-                        )
-                ),
-                tap(() => {
-                    this.contextoOrganizacaoService
-                        .confirmarOrganizacaoPronta();
-                }),
-                catchError((erro: unknown) => {
-                    if (!permissoesCarregadas) {
-                        return throwError(
-                            () => erro
-                        );
-                    }
+        const contexto = this.contextoOrganizacaoService;
+        let geracao = contexto.retornarGeracaoContexto();
+        const atual = () => contexto.trocaAtual(geracao);
+        let recuperando = false;
 
-                    return from(
-                        this.router.navigate(
-                            [
-                                '/configuracao-inicial'
-                            ],
-                            {
-                                replaceUrl: true
-                            }
-                        )
-                    ).pipe(
-                        catchError(() =>
-                            of(false)
-                        ),
-                        switchMap(() => {
-                            this.toastr.error(
-                                'Não foi possível verificar a configuração da organização.'
-                            );
-
-                            return throwError(
-                                () => erro
-                            );
-                        })
-                    );
-                }),
-                finalize(() => {
-                    this.trocando = false;
-
-                    this.contextoOrganizacaoService
-                        .finalizarTrocaOrganizacao();
-                }),
-                takeUntil(
-                    this.destroy$
-                )
-            )
-            .subscribe({
-                next: () => {
-                    this.toastr.success(
-                        'Organização ativa alterada.'
-                    );
-                },
-                error: () => {
-                    if (permissoesCarregadas) {
-                        return;
-                    }
-
-                    this.reverterOrganizacao(
-                        organizacaoAnterior
-                    );
-
-                    this.toastr.error(
-                        'Não foi possível atualizar as permissões da organização.'
-                    );
+        this.permissoesUsuarioService.carregarPermissoes().pipe(
+            switchMap(() => {
+                permissoesCarregadas = true;
+                return this.configuracaoInicialService.consultar().pipe(
+                    catchError(() => of(null))
+                );
+            }),
+            switchMap(configuracao => {
+                if (!atual()) return of(false);
+                if (configuracao === null) {
+                    recuperando = true;
+                    this.toastr.error('Não foi possível verificar a configuração da organização.');
+                    return from(this.router.navigate(['/configuracao-inicial'], {replaceUrl: true}));
                 }
-            });
+                return this.processarOrganizacaoSelecionada(configuracao);
+            }),
+            catchError(() => {
+                if (permissoesCarregadas || !atual() || !organizacaoAnterior) {
+                    return of(false);
+                }
+                this.toastr.error('Não foi possível atualizar as permissões da organização.');
+                return defer(() => {
+                    contexto.definirOrganizacaoAtiva(organizacaoAnterior.id);
+                    geracao = contexto.retornarGeracaoContexto();
+                    this.idOrganizacaoSelecionada = organizacaoAnterior.id;
+                    return this.configuracaoInicialService.consultar();
+                }).pipe(switchMap(configuracao => atual()
+                    ? this.processarOrganizacaoSelecionada(configuracao) : of(false)
+                ));
+            }),
+            throwIfEmpty(),
+            finalize(() => {
+                this.trocando = false;
+                if (geracao === contexto.retornarGeracaoContexto()) {
+                    contexto.finalizarTrocaOrganizacao();
+                }
+            }),
+            takeUntil(this.destroy$)
+        ).subscribe({
+            next: concluida => {
+                if (!atual()) return;
+                if (!concluida) {
+                    this.configuracaoInicialService.limparEstado();
+                    contexto.bloqueioArea.next();
+                    return;
+                }
+                if (!recuperando) {
+                    contexto.confirmarOrganizacaoPronta();
+                    if (permissoesCarregadas) {
+                        this.toastr.success('Organização ativa alterada.');
+                    }
+                }
+            },
+            error: () => {
+                if (atual()) {
+                    this.configuracaoInicialService.limparEstado();
+                    contexto.bloqueioArea.next();
+                }
+            }
+        });
     }
 
     rastrearOrganizacao(
         _indice: number,
         organizacao:
             OrganizacaoDisponivel
-    ): number {
+    ): string {
         return organizacao.id;
     }
 
@@ -360,10 +345,7 @@ export class SeletorOrganizacaoComponent
                 null &&
             this.ehRotaConfiguracaoInicial()
         ) {
-            const destino =
-                this.possuiAcessoEmpresas()
-                    ? '/configuracao/empresas'
-                    : '/';
+            const destino = destinoAposConfiguracao(this.autorizacaoService);
 
             return from(
                 this.router.navigate(
@@ -378,49 +360,6 @@ export class SeletorOrganizacaoComponent
         }
 
         return of(true);
-    }
-
-    private reverterOrganizacao(
-        organizacaoAnterior:
-            OrganizacaoDisponivel | null
-    ): void {
-        if (!organizacaoAnterior) {
-            this.configuracaoInicialService
-                .limparEstado();
-
-            this.idOrganizacaoSelecionada =
-                null;
-
-            return;
-        }
-
-        try {
-            this.contextoOrganizacaoService
-                .definirOrganizacaoAtiva(
-                    organizacaoAnterior.id
-                );
-
-            this.configuracaoInicialService
-                .consultar()
-                .pipe(
-                    takeUntil(
-                        this.destroy$
-                    )
-                )
-                .subscribe({
-                    next: () => {
-                        this.contextoOrganizacaoService
-                            .confirmarOrganizacaoPronta();
-                    },
-                    error: () => {
-                        this.configuracaoInicialService
-                            .limparEstado();
-                    }
-                });
-        } finally {
-            this.idOrganizacaoSelecionada =
-                organizacaoAnterior.id;
-        }
     }
 
     private rotaAtualAutorizada(): boolean {
@@ -445,16 +384,6 @@ export class SeletorOrganizacaoComponent
         }
 
         return true;
-    }
-
-    private possuiAcessoEmpresas(): boolean {
-        return this.autorizacaoService
-            .possuiAlgumaPermissao([
-                ChavePermissao
-                    .EmpresaCriar,
-                ChavePermissao
-                    .EmpresaListar
-            ]);
     }
 
     private ehRotaPlataforma(): boolean {

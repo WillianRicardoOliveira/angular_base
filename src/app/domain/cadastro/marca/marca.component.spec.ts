@@ -54,10 +54,10 @@ class GridStubComponent {
 
     @Output() pesquisa = new EventEmitter<string>();
     @Output() adicionar = new EventEmitter<void>();
-    @Output() editar = new EventEmitter<number>();
-    @Output() excluir = new EventEmitter<number>();
-    @Output() visualizar = new EventEmitter<number>();
-    @Output() acaoExtra = new EventEmitter<{ chave: string; id: number }>();
+    @Output() editar = new EventEmitter<string>();
+    @Output() excluir = new EventEmitter<string>();
+    @Output() visualizar = new EventEmitter<string>();
+    @Output() acaoExtra = new EventEmitter<{ chave: string; id: string }>();
     @Output() p_paginacao =
         new EventEmitter<{ page: number; size: number }>();
 }
@@ -68,10 +68,10 @@ describe('MarcaComponent', () => {
     let api: jasmine.SpyObj<MarcaService>;
     let autorizacao: jasmine.SpyObj<AutorizacaoService>;
     let mensagens: jasmine.SpyObj<ToastrService>;
-    let contexto: BehaviorSubject<{ id: number; nome: string } | null>;
+    let contexto: BehaviorSubject<{ id: string; nome: string } | null>;
 
     const marca: MarcaDetalhe = {
-        id: 1,
+        id: '1',
         nome: 'Marca A',
         status: 'ATIVO',
         auditoria: {
@@ -86,8 +86,8 @@ describe('MarcaComponent', () => {
 
     beforeEach(async () => {
         contexto = new BehaviorSubject<
-            { id: number; nome: string } | null
-        >({ id: 1, nome: 'Organização 1' });
+            { id: string; nome: string } | null
+        >({ id: '1', nome: 'Organização 1' });
 
         api = jasmine.createSpyObj<MarcaService>('MarcaService', [
             'listar',
@@ -227,7 +227,7 @@ describe('MarcaComponent', () => {
         api.detalhar.and.returnValue(detalheAnterior);
 
         component.carregarLista(2, 20, undefined, 'Anterior');
-        component.botaoEditar(1);
+        component.botaoEditar('1');
 
         expect(listaAnterior.observed).toBeTrue();
         expect(detalheAnterior.observed).toBeTrue();
@@ -264,7 +264,7 @@ describe('MarcaComponent', () => {
             totalElements: 0
         }));
 
-        contexto.next({ id: 2, nome: 'Organização 2' });
+        contexto.next({ id: '2', nome: 'Organização 2' });
 
         expect(api.listar).toHaveBeenCalledOnceWith(
             0, 20, '', 'ATIVO', 'id,desc'
@@ -276,17 +276,17 @@ describe('MarcaComponent', () => {
 
         expect(component.acoesExtras).toEqual([]);
         component.lista = [marca];
-        component.botaoAcaoExtra({ chave: 'inativar', id: 1 });
+        component.botaoAcaoExtra({ chave: 'inativar', id: '1' });
         expect(api.inativar).not.toHaveBeenCalled();
 
         autorizacao.possuiPermissao.and.callFake(
             chave => chave === ChavePermissao.MarcaDetalhar
         );
 
-        component.botaoEditar(1);
+        component.botaoEditar('1');
         expect(api.detalhar).not.toHaveBeenCalled();
 
-        component.botaoVisualizar(1);
+        component.botaoVisualizar('1');
         expect(component.formulario.disabled).toBeTrue();
 
         component.salvar();
@@ -300,7 +300,7 @@ describe('MarcaComponent', () => {
             chave => chave === ChavePermissao.MarcaEditar
         );
 
-        component.botaoEditar(1);
+        component.botaoEditar('1');
         expect(component.podeEditar).toBeFalse();
         expect(api.detalhar).not.toHaveBeenCalled();
 
@@ -308,8 +308,8 @@ describe('MarcaComponent', () => {
             .toEqual(['inativar']);
 
         component.lista = [marca];
-        component.botaoAcaoExtra({ chave: 'inativar', id: 1 });
-        expect(api.inativar).toHaveBeenCalledOnceWith(1);
+        component.botaoAcaoExtra({ chave: 'inativar', id: '1' });
+        expect(api.inativar).toHaveBeenCalledOnceWith('1');
 
         component.alterarSituacao('INATIVO');
         component.lista = [{ ...marca, status: 'INATIVO' }];
@@ -317,20 +317,20 @@ describe('MarcaComponent', () => {
         expect(component.acoesExtras.map(acao => acao.chave))
             .toEqual(['reativar']);
 
-        component.botaoAcaoExtra({ chave: 'reativar', id: 1 });
-        expect(api.reativar).toHaveBeenCalledOnceWith(1);
+        component.botaoAcaoExtra({ chave: 'reativar', id: '1' });
+        expect(api.reativar).toHaveBeenCalledOnceWith('1');
 
         autorizacao.possuiPermissao.and.callFake(chave =>
             chave === ChavePermissao.MarcaEditar ||
             chave === ChavePermissao.MarcaDetalhar
         );
 
-        component.botaoEditar(1);
+        component.botaoEditar('1');
 
         expect(component.podeEditar).toBeTrue();
-        expect(api.detalhar).toHaveBeenCalledOnceWith(1);
+        expect(api.detalhar).toHaveBeenCalledOnceWith('1');
         expect(component.formulario.enabled).toBeTrue();
-        expect(component.formulario.get('id')?.value).toBe(1);
+        expect(component.formulario.get('id')?.value).toBe('1');
     });
 
     it('impede envios simultâneos e libera o salvamento ao concluir', () => {
@@ -406,9 +406,9 @@ describe('MarcaComponent', () => {
             })
         );
 
-        component.botaoExcluir(1);
+        component.botaoExcluir('1');
 
-        expect(api.excluir).toHaveBeenCalledOnceWith(1);
+        expect(api.excluir).toHaveBeenCalledOnceWith('1');
         expect(api.listar.calls.allArgs()).toEqual([
             [1, 10, 'Marca', 'INATIVO', 'id,desc'],
             [0, 10, 'Marca', 'INATIVO', 'id,desc']

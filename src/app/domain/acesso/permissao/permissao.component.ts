@@ -119,12 +119,12 @@ export class PermissaoComponent extends Base {
     }
 
     override botaoEditar(
-        _id: number
+        _id: string
     ): void {
     }
 
     override botaoExcluir(
-        _id: number
+        _id: string
     ): void {
     }
 

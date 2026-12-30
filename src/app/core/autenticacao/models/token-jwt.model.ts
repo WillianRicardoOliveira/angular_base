@@ -1,4 +1,5 @@
 export interface TokenJwt {
     token: string;
-    refreshToken: string;
+    refreshToken?: string;
+    referencia?: string;
 }

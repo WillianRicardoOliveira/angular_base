@@ -30,7 +30,7 @@ describe('OrganizacaoPlataformaService', () => {
         `${environment.api}/plataforma/organizacao`;
 
     const organizacao = {
-        id: 3,
+        id: '3',
         nome: 'Organizacao Exemplo',
         status: 'ATIVO' as const
     };
@@ -112,7 +112,7 @@ describe('OrganizacaoPlataformaService', () => {
     it('deve listar tenants no catalogo com paginacao e filtro por subdominio', () => {
         const pagina = {
             content: [{
-                id: 7,
+                id: '7',
                 subdominio: 'cliente-a',
                 estadoCicloVida: 'ATIVO',
                 acessoHabilitado: true
@@ -150,7 +150,7 @@ describe('OrganizacaoPlataformaService', () => {
 
     it('deve detalhar por id', () => {
         service
-            .detalhar(3)
+            .detalhar('3')
             .subscribe();
 
         const request =
@@ -170,7 +170,7 @@ describe('OrganizacaoPlataformaService', () => {
 
         service
             .editar(
-                3,
+                '3',
                 dados
             )
             .subscribe();
@@ -191,7 +191,7 @@ describe('OrganizacaoPlataformaService', () => {
 
     it('deve inativar', () => {
         service
-            .inativar(3)
+            .inativar('3')
             .subscribe();
 
         const request =
@@ -210,7 +210,7 @@ describe('OrganizacaoPlataformaService', () => {
 
     it('deve reativar', () => {
         service
-            .reativar(3)
+            .reativar('3')
             .subscribe();
 
         const request =
@@ -226,7 +226,7 @@ describe('OrganizacaoPlataformaService', () => {
 
     it('deve remover', () => {
         service
-            .remover(3)
+            .remover('3')
             .subscribe((resultado) => {
                 expect(resultado)
                     .toBeNull();

@@ -1,3 +1,4 @@
+import {identificadorValido} from '@/core/identificador';
 import {
     HttpClient
 } from '@angular/common/http';
@@ -8,10 +9,18 @@ import {
 
 import {
     BehaviorSubject,
+    Subject,
+    defer,
     distinctUntilChanged,
+    EMPTY,
+    filter,
+    catchError,
+    throwError,
     map,
     Observable
 } from 'rxjs';
+
+import {UsuarioAutenticadoService} from '@/core/autenticacao/services/usuario-autenticado.service';
 
 import {
     OrganizacaoDisponivel
@@ -25,6 +34,8 @@ import {
     providedIn: 'root'
 })
 export class ContextoOrganizacaoService {
+
+    readonly bloqueioArea = new Subject<void>();
 
     private readonly storageKey =
         'erp.organizacao.ativa.id';
@@ -57,22 +68,43 @@ export class ContextoOrganizacaoService {
         );
 
     private carregado = false;
+    private geracao = 0;
+    private carga = 0;
+
+    retornarGeracaoContexto(): number {
+        return this.geracao;
+    }
+
+    contextoAtual(geracao: number): boolean {
+        const id = this.retornarIdOrganizacaoAtiva();
+        return geracao === this.geracao && (id === null ||
+            (identificadorValido(id) && id === this.lerIdOrganizacaoAtiva()));
+    }
 
     constructor(
-        private readonly http:
-            HttpClient
+        private readonly http: HttpClient,
+        private readonly usuario: UsuarioAutenticadoService
     ) {
     }
 
     carregarESelecionarPadrao():
         Observable<OrganizacaoDisponivel | null> {
 
-        return this.http
-            .get<OrganizacaoDisponivel[]>(
-                this.url
-            )
-            .pipe(
+        return defer(() => {
+            const carga = ++this.carga;
+            const geracao = this.geracao;
+            const sessao = this.usuario.retornarGeracaoSessao();
+            const atual = () => carga === this.carga && geracao === this.geracao &&
+                this.usuario.sessaoAtual(sessao);
+
+            return this.http.get<OrganizacaoDisponivel[]>(this.url).pipe(
+                catchError(erro => atual() ? throwError(() => erro) : EMPTY),
+                filter(atual),
                 map((organizacoes) => {
+                    if (organizacoes.some(item => !identificadorValido(item.id))) {
+                        throw new Error('Identificador de organização inválido.');
+                    }
+                    this.geracao++;
                     const organizacaoAtiva =
                         this.selecionarPadrao(
                             organizacoes
@@ -91,6 +123,7 @@ export class ContextoOrganizacaoService {
                     return organizacaoAtiva;
                 })
             );
+        });
     }
 
     listarDisponiveis():
@@ -103,7 +136,7 @@ export class ContextoOrganizacaoService {
     }
 
     definirOrganizacaoAtiva(
-        idOrganizacao: number
+        idOrganizacao: string
     ): OrganizacaoDisponivel {
 
         const organizacao =
@@ -115,12 +148,13 @@ export class ContextoOrganizacaoService {
                         idOrganizacao
                 );
 
-        if (!organizacao) {
+        if (!organizacao || !this.usuario.sessaoAtual(this.usuario.retornarGeracaoSessao())) {
             throw new Error(
                 'Organizacao nao disponivel.'
             );
         }
 
+        this.geracao++;
         this.salvarIdOrganizacaoAtiva(
             organizacao.id
         );
@@ -146,7 +180,21 @@ export class ContextoOrganizacaoService {
         return organizacao;
     }
 
+    verificarTrocaExterna(evento: StorageEvent): void {
+        // O valor atual pode já ter voltado ao original quando os eventos chegarem.
+        if (evento.storageArea === localStorage && evento.key === this.storageKey &&
+            evento.oldValue !== evento.newValue && this.possuiOrganizacaoAtiva()) {
+            this.geracao++;
+            this.bloqueioArea.next();
+        }
+    }
+
+    trocaAtual(geracao: number): boolean {
+        return this.estaTrocandoOrganizacao() && this.usuario.estaLogado() && this.contextoAtual(geracao);
+    }
+
     iniciarTrocaOrganizacao(): void {
+        this.geracao++;
         this.organizacaoProntaSubject.next(
             null
         );
@@ -221,7 +269,7 @@ export class ContextoOrganizacaoService {
     }
 
     retornarIdOrganizacaoAtiva():
-        number | null {
+        string | null {
 
         return (
             this.retornarOrganizacaoAtiva()
@@ -242,7 +290,10 @@ export class ContextoOrganizacaoService {
     }
 
     limpar(): void {
-        this.removerIdOrganizacaoAtiva();
+        this.geracao++;
+        if (this.usuario.sessaoAtual(this.usuario.retornarGeracaoSessao())) {
+            this.removerIdOrganizacaoAtiva();
+        }
 
         this.organizacoesSubject.next([]);
 
@@ -294,7 +345,7 @@ export class ContextoOrganizacaoService {
     }
 
     private salvarIdOrganizacaoAtiva(
-        idOrganizacao: number
+        idOrganizacao: string
     ): void {
         localStorage.setItem(
             this.storageKey,
@@ -303,28 +354,14 @@ export class ContextoOrganizacaoService {
     }
 
     private lerIdOrganizacaoAtiva():
-        number | null {
+        string | null {
 
         const valor =
             localStorage.getItem(
                 this.storageKey
             );
 
-        if (!valor) {
-            return null;
-        }
-
-        const id =
-            Number(valor);
-
-        if (
-            !Number.isInteger(id) ||
-            id <= 0
-        ) {
-            return null;
-        }
-
-        return id;
+        return identificadorValido(valor) ? valor : null;
     }
 
     private removerIdOrganizacaoAtiva(): void {

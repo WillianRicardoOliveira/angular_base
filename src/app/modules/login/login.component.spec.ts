@@ -1,3 +1,4 @@
+import {RetornoConvite} from '@/core/autenticacao/retorno-convite';
 import {
     ComponentFixture,
     TestBed
@@ -30,6 +31,7 @@ import {
 } from 'ngx-toastr';
 import {
     of,
+    Subject,
     throwError
 } from 'rxjs';
 
@@ -58,7 +60,11 @@ describe('LoginComponent', () => {
     let component: LoginComponent;
     let fixture: ComponentFixture<LoginComponent>;
 
-    const usuarioAutenticadoServiceMock = {retornarOrigem: jasmine.createSpy('retornarOrigem')};
+    const usuarioAutenticadoServiceMock = {
+        retornarOrigem: jasmine.createSpy('retornarOrigem'),
+        sessaoAtual: jasmine.createSpy('sessaoAtual'),
+        retornarGeracaoSessao: jasmine.createSpy('retornarGeracaoSessao')
+    };
 
     const autenticacaoServiceMock = {
         login: jasmine
@@ -91,7 +97,7 @@ describe('LoginComponent', () => {
             .createSpy('carregarESelecionarPadrao')
             .and.returnValue(
                 of({
-                    id: 1,
+                    id: '1',
                     nome: 'Matriz'
                 })
             )
@@ -115,6 +121,7 @@ describe('LoginComponent', () => {
     };
 
     const routerMock = {
+        currentNavigation: jasmine.createSpy('currentNavigation'),
         navigateByUrl: jasmine.createSpy(
             'navigateByUrl'
         )
@@ -133,6 +140,8 @@ describe('LoginComponent', () => {
     };
 
     beforeEach(async () => {
+        routerMock.currentNavigation.and.returnValue(null);
+        usuarioAutenticadoServiceMock.sessaoAtual.and.returnValue(true);
         usuarioAutenticadoServiceMock.retornarOrigem.and.returnValue('TENANT');
         mensagemAutenticacaoServiceMock
             .obterMensagemLogin
@@ -268,7 +277,7 @@ describe('LoginComponent', () => {
             .carregarESelecionarPadrao
             .and.returnValue(
                 of({
-                    id: 1,
+                    id: '1',
                     nome: 'Matriz'
                 })
             );
@@ -336,7 +345,7 @@ describe('LoginComponent', () => {
                 ordemExecucao.push('contexto');
 
                 return of({
-                    id: 1,
+                    id: '1',
                     nome: 'Matriz'
                 });
             });
@@ -397,9 +406,9 @@ describe('LoginComponent', () => {
     it('deve redirecionar para returnUrl interna apos login comum', () => {
         activatedRouteMock.snapshot.queryParamMap =
             convertToParamMap({
-                returnUrl:
-                    '/convites/organizacao/aceitar?token=token-convite'
+                returnUrl: '/convites/organizacao/aceitar'
             });
+        routerMock.currentNavigation.and.returnValue({extras: {info: new RetornoConvite('token-convite')}});
 
         fixture =
             TestBed.createComponent(
@@ -421,8 +430,13 @@ describe('LoginComponent', () => {
         expect(
             routerMock.navigateByUrl
         ).toHaveBeenCalledOnceWith(
-            '/convites/organizacao/aceitar?token=token-convite'
+            '/convites/organizacao/aceitar', {info: jasmine.any(RetornoConvite)}
         );
+        const extras = routerMock.navigateByUrl.calls.mostRecent().args[1];
+        routerMock.currentNavigation.and.returnValue({extras});
+        const router = TestBed.inject(Router);
+        expect(RetornoConvite.consumir(router)).toBe('token-convite');
+        expect(RetornoConvite.consumir(router)).toBe('');
     });
 
     it('deve ignorar returnUrl externa apos login comum', () => {
@@ -452,6 +466,29 @@ describe('LoginComponent', () => {
         expect(
             routerMock.navigateByUrl
         ).toHaveBeenCalledOnceWith('/');
+    });
+
+    it('deve ignorar falha de permissões de um login substituído', () => {
+        const permissoes = new Subject<void>();
+        permissoesUsuarioServiceMock.carregarPermissoes.and.returnValue(permissoes);
+        component.loginForm.setValue({email: 'usuario@teste.com', senha: '123456'});
+        component.login();
+        expect(permissoesUsuarioServiceMock.carregarPermissoes).toHaveBeenCalledTimes(1);
+        usuarioAutenticadoServiceMock.sessaoAtual.and.returnValue(false);
+        permissoes.error(new Error('Retorno obsoleto'));
+        usuarioAutenticadoServiceMock.sessaoAtual.and.returnValue(true);
+        const popup = new Subject<string>();
+        microsoftSsoServiceMock.login.and.returnValue(popup);
+        component.loginWithMicrosoft();
+        expect(microsoftSsoServiceMock.login).toHaveBeenCalledTimes(1);
+        usuarioAutenticadoServiceMock.sessaoAtual.and.returnValue(false);
+        popup.next('retorno-obsoleto');
+        popup.complete();
+        expect(autenticacaoServiceMock.loginSso).not.toHaveBeenCalled();
+        expect(autenticacaoServiceMock.logout).not.toHaveBeenCalled();
+        expect(routerMock.navigateByUrl).not.toHaveBeenCalled();
+        expect(toastrMock.error).not.toHaveBeenCalled();
+        expect(component.isAuthLoading).toBeFalse();
     });
 
     it('deve encerrar a sessao quando as permissoes falharem apos o login comum', () => {
@@ -900,7 +937,7 @@ describe('LoginComponent', () => {
                 ordemExecucao.push('contexto');
 
                 return of({
-                    id: 1,
+                    id: '1',
                     nome: 'Matriz'
                 });
             });
@@ -948,9 +985,9 @@ describe('LoginComponent', () => {
     it('deve redirecionar para returnUrl interna apos login Microsoft', () => {
         activatedRouteMock.snapshot.queryParamMap =
             convertToParamMap({
-                returnUrl:
-                    '/convites/organizacao/aceitar?token=token-convite'
+                returnUrl: '/convites/organizacao/aceitar'
             });
+        routerMock.currentNavigation.and.returnValue({extras: {info: new RetornoConvite('token-convite')}});
 
         fixture =
             TestBed.createComponent(
@@ -967,8 +1004,13 @@ describe('LoginComponent', () => {
         expect(
             routerMock.navigateByUrl
         ).toHaveBeenCalledOnceWith(
-            '/convites/organizacao/aceitar?token=token-convite'
+            '/convites/organizacao/aceitar', {info: jasmine.any(RetornoConvite)}
         );
+        const extras = routerMock.navigateByUrl.calls.mostRecent().args[1];
+        routerMock.currentNavigation.and.returnValue({extras});
+        const router = TestBed.inject(Router);
+        expect(RetornoConvite.consumir(router)).toBe('token-convite');
+        expect(RetornoConvite.consumir(router)).toBe('');
     });
 
     it('deve encerrar a sessao quando as permissoes falharem apos o login Microsoft', () => {

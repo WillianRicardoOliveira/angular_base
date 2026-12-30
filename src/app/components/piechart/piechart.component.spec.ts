@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NgChartsModule } from 'ng2-charts';
 
 import { PiechartComponent } from './piechart.component';
 
@@ -8,6 +9,7 @@ describe('PiechartComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      imports: [NgChartsModule],
       declarations: [ PiechartComponent ]
     })
     .compileComponents();
@@ -19,5 +21,6 @@ describe('PiechartComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+    expect(component.chart).toBeDefined();
   });
 });

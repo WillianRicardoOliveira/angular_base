@@ -52,7 +52,7 @@ describe('AutenticacaoInterceptor', () => {
         usuarioAutenticadoServiceMock =
             jasmine.createSpyObj<UsuarioAutenticadoService>(
                 'UsuarioAutenticadoService',
-                ['logout', 'retornarOrigem']
+                ['logout', 'retornarOrigem', 'retornarGeracaoSessao', 'sessaoAtual']
             );
 
         mensagemAutenticacaoServiceMock =
@@ -68,6 +68,8 @@ describe('AutenticacaoInterceptor', () => {
             jasmine.createSpyObj<ContextoOrganizacaoService>(
                 'ContextoOrganizacaoService',
                 [
+                    'retornarGeracaoContexto',
+                    'contextoAtual',
                     'retornarIdOrganizacaoAtiva',
                     'limpar'
                 ]
@@ -88,6 +90,14 @@ describe('AutenticacaoInterceptor', () => {
             ['handle']
         );
 
+        usuarioAutenticadoServiceMock.retornarGeracaoSessao.and.returnValue(1);
+        usuarioAutenticadoServiceMock.sessaoAtual.and.callFake(
+            geracao => geracao === usuarioAutenticadoServiceMock.retornarGeracaoSessao()
+        );
+        contextoOrganizacaoServiceMock.retornarGeracaoContexto.and.returnValue(1);
+        contextoOrganizacaoServiceMock.contextoAtual.and.callFake(
+            geracao => geracao === contextoOrganizacaoServiceMock.retornarGeracaoContexto()
+        );
         usuarioAutenticadoServiceMock.retornarOrigem.and.returnValue('TENANT');
         tokenServiceMock.possuiToken.and.returnValue(true);
         tokenServiceMock.retornarToken.and.returnValue(
@@ -161,7 +171,66 @@ describe('AutenticacaoInterceptor', () => {
         interceptor = TestBed.inject(
             AutenticacaoInterceptor
         );
+        Object.defineProperty(interceptor, 'pagina', {
+            configurable: true,
+            value: {URL: 'https://erp.invalid/', baseURI: 'https://erp.invalid/'}
+        });
     });
+
+    for (const rota of ['/login/refresh', '/login/logout', '/perfil']) {
+        for (const caso of ['página HTTP', 'API HTTP', 'base externa', 'URL inválida']) {
+            it('deve bloquear ' + rota + ' antes do envio com ' + caso, () => {
+                const pagina = caso === 'página HTTP' ? 'http://erp.invalid/' : 'https://erp.invalid/';
+                const baseURI = caso === 'base externa' ? 'https://externo.invalid/' : pagina;
+                const api = caso === 'API HTTP' ? 'http://erp.invalid/api'
+                    : caso === 'URL inválida' ? 'https://[invalido' : '/api';
+                Object.defineProperty(interceptor, 'pagina', {value: {URL: pagina, baseURI}});
+                Object.defineProperty(interceptor, 'api', {value: api});
+                const falha = jasmine.createSpy('falha');
+                const request = new HttpRequest('POST', api + rota, {dado: 'sintético'});
+
+                interceptor.intercept(request, httpHandlerMock).subscribe({error: falha});
+
+                expect(falha).toHaveBeenCalledTimes(1);
+                expect(httpHandlerMock.handle).not.toHaveBeenCalled();
+                expect(tokenServiceMock.retornarToken).not.toHaveBeenCalled();
+                expect(autenticacaoServiceMock.renovarToken).not.toHaveBeenCalled();
+                expect(usuarioAutenticadoServiceMock.logout).not.toHaveBeenCalled();
+            });
+        }
+    }
+
+    it('deve rejeitar caminho normalizado fora da API', () => {
+        Object.defineProperty(interceptor, 'api', {value: '/api'});
+        const falha = jasmine.createSpy('falha');
+        interceptor.intercept(new HttpRequest('GET', '/api/../fora'), httpHandlerMock)
+            .subscribe({error: falha});
+        expect(falha).toHaveBeenCalledTimes(1);
+        expect(httpHandlerMock.handle).not.toHaveBeenCalled();
+    });
+
+    for (const metodo of ['GET', 'HEAD']) {
+        it('deve revalidar o destino de ' + metodo + ' após renovar', () => {
+            const pagina = {URL: 'https://erp.invalid/', baseURI: 'https://erp.invalid/'};
+            Object.defineProperty(interceptor, 'pagina', {value: pagina});
+            Object.defineProperty(interceptor, 'api', {value: '/api'});
+            const request = new HttpRequest(metodo, '/api/perfil', null);
+            const refresh = new Subject<TokenJwt>();
+            autenticacaoServiceMock.renovarToken.and.returnValue(refresh);
+            httpHandlerMock.handle.and.returnValue(throwError(() => criarErroHttp(401, request.url)));
+            const falha = jasmine.createSpy('falha');
+
+            interceptor.intercept(request, httpHandlerMock).subscribe({error: falha});
+            expect(autenticacaoServiceMock.renovarToken).toHaveBeenCalledTimes(1);
+            pagina.baseURI = 'https://externo.invalid/';
+            refresh.next({token: 'novo', refreshToken: 'rotacionado'});
+            refresh.complete();
+
+            expect(falha).toHaveBeenCalledTimes(1);
+            expect(httpHandlerMock.handle).toHaveBeenCalledTimes(1);
+            expect(usuarioAutenticadoServiceMock.logout).not.toHaveBeenCalled();
+        });
+    }
 
     it('deve ser criado', () => {
         expect(interceptor).toBeTruthy();
@@ -197,7 +266,7 @@ describe('AutenticacaoInterceptor', () => {
     it('deve adicionar contexto de organizacao em rota operacional', () => {
         contextoOrganizacaoServiceMock
             .retornarIdOrganizacaoAtiva
-            .and.returnValue(10);
+            .and.returnValue('10');
 
         interceptor
             .intercept(
@@ -219,7 +288,7 @@ describe('AutenticacaoInterceptor', () => {
 
     it('deve omitir contexto residual ao consultar permissoes na plataforma', () => {
         usuarioAutenticadoServiceMock.retornarOrigem.and.returnValue('PLATAFORMA');
-        contextoOrganizacaoServiceMock.retornarIdOrganizacaoAtiva.and.returnValue(10);
+        contextoOrganizacaoServiceMock.retornarIdOrganizacaoAtiva.and.returnValue('10');
 
         interceptor.intercept(criarRequestProtegida('/login/permissoes'), httpHandlerMock).subscribe();
 
@@ -275,7 +344,7 @@ describe('AutenticacaoInterceptor', () => {
     it('deve adicionar contexto ao consultar permissoes do usuario', () => {
         contextoOrganizacaoServiceMock
             .retornarIdOrganizacaoAtiva
-            .and.returnValue(10);
+            .and.returnValue('10');
 
         const request = new HttpRequest(
             'GET',
@@ -312,7 +381,7 @@ describe('AutenticacaoInterceptor', () => {
 
         contextoOrganizacaoServiceMock
             .retornarIdOrganizacaoAtiva
-            .and.returnValue(10);
+            .and.returnValue('10');
 
         interceptor
             .intercept(
@@ -341,6 +410,10 @@ describe('AutenticacaoInterceptor', () => {
         '/login/refresh',
         '/login/logout',
         '/login/sso',
+        '/login/web',
+        '/login/web/sso',
+        '/login/web/refresh',
+        '/login/web/logout',
         '/plataforma/organizacao/convite/consulta',
         '/plataforma/organizacao/convite/aceite/novo-usuario'
     ].forEach((rota) => {
@@ -420,7 +493,7 @@ describe('AutenticacaoInterceptor', () => {
     it('nao deve adicionar contexto ao listar organizacoes disponiveis', () => {
         contextoOrganizacaoServiceMock
             .retornarIdOrganizacaoAtiva
-            .and.returnValue(10);
+            .and.returnValue('10');
 
         const request = new HttpRequest(
             'GET',
@@ -446,7 +519,7 @@ describe('AutenticacaoInterceptor', () => {
     it('nao deve adicionar contexto em endpoint da plataforma', () => {
         contextoOrganizacaoServiceMock
             .retornarIdOrganizacaoAtiva
-            .and.returnValue(10);
+            .and.returnValue('10');
 
         const request = new HttpRequest(
             'GET',
@@ -534,6 +607,23 @@ describe('AutenticacaoInterceptor', () => {
             autenticacaoServiceMock
                 .renovarToken
         ).not.toHaveBeenCalled();
+    });
+
+    it('deve propagar a falha de rede sem repetir uma gravacao de resultado incerto', () => {
+        const request = new HttpRequest('POST', environment.api + '/perfil', {nome: 'Perfil sintético'});
+        const erro = criarErroHttp(0, request.url);
+        httpHandlerMock.handle.and.returnValue(throwError(() => erro));
+        const receberErro = jasmine.createSpy('receberErro');
+
+        interceptor.intercept(request, httpHandlerMock).subscribe({
+            next: () => fail('Gravação sem resposta não pode indicar sucesso'),
+            error: receberErro
+        });
+
+        expect(receberErro).toHaveBeenCalledOnceWith(erro);
+        expect(toastrMock.warning).toHaveBeenCalledOnceWith(jasmine.stringContaining('sem confirmação'));
+        expect(httpHandlerMock.handle).toHaveBeenCalledTimes(1);
+        expect(autenticacaoServiceMock.renovarToken).not.toHaveBeenCalled();
     });
 
     it('deve renovar o token e repetir a requisicao apos 401', () => {
@@ -628,7 +718,10 @@ describe('AutenticacaoInterceptor', () => {
         const receberErro = jasmine.createSpy('receberErro');
         httpHandlerMock.handle.and.returnValues(
             throwError(() => erroInicial),
-            throwError(() => erroRepeticao)
+            throwError(() => {
+                tokenServiceMock.retornarToken.and.returnValue('novo-access-token');
+                return erroRepeticao;
+            })
         );
 
         interceptor.intercept(criarRequestProtegida('/perfil'), httpHandlerMock)
@@ -645,7 +738,7 @@ describe('AutenticacaoInterceptor', () => {
     it('deve manter contexto ao repetir requisicao apos refresh', () => {
         contextoOrganizacaoServiceMock
             .retornarIdOrganizacaoAtiva
-            .and.returnValue(10);
+            .and.returnValue('10');
 
         const erro401 = criarErroHttp(
             401,
@@ -949,6 +1042,159 @@ describe('AutenticacaoInterceptor', () => {
         refreshSubject.error(erroRefresh);
 
         expectEncerramentoUnico();
+    });
+
+    for (const destino of ['20', '10']) {
+        it('deve descartar a renovação após troca de 10 para 20 com destino ' + destino, () => {
+            const refresh = new Subject<TokenJwt>();
+            const request = criarRequestProtegida('/perfil');
+            contextoOrganizacaoServiceMock.retornarIdOrganizacaoAtiva.and.returnValue('10');
+            autenticacaoServiceMock.renovarToken.and.returnValue(refresh);
+            httpHandlerMock.handle.and.returnValue(throwError(() => criarErroHttp(401, request.url)));
+            const fim = jasmine.createSpy('fim');
+
+            interceptor.intercept(request, httpHandlerMock).subscribe({
+                next: () => fail('Resposta fora de contexto'), complete: fim
+            });
+            contextoOrganizacaoServiceMock.retornarIdOrganizacaoAtiva.and.returnValue('20');
+            contextoOrganizacaoServiceMock.retornarGeracaoContexto.and.returnValue(2);
+            if (destino === '10') {
+                contextoOrganizacaoServiceMock.retornarIdOrganizacaoAtiva.and.returnValue('10');
+                contextoOrganizacaoServiceMock.retornarGeracaoContexto.and.returnValue(3);
+            }
+            refresh.next({token: 'novo', refreshToken: 'rotacionado'});
+            refresh.complete();
+
+            expect(autenticacaoServiceMock.renovarToken).toHaveBeenCalledTimes(1);
+            expect(httpHandlerMock.handle).toHaveBeenCalledTimes(1);
+            expect(fim).toHaveBeenCalledTimes(1);
+        });
+    }
+
+    for (const falha of [false, true]) {
+        it('deve descartar retorno tardio da repetição, falha=' + falha, () => {
+            const resposta = new Subject<HttpResponse<unknown>>();
+            const request = criarRequestProtegida('/perfil');
+            httpHandlerMock.handle.and.returnValues(
+                throwError(() => criarErroHttp(401, request.url)), resposta
+            );
+            const retorno = jasmine.createSpy('retorno');
+            interceptor.intercept(request, httpHandlerMock).subscribe({next: retorno, error: retorno});
+            expect(httpHandlerMock.handle).toHaveBeenCalledTimes(2);
+            usuarioAutenticadoServiceMock.retornarGeracaoSessao.and.returnValue(2);
+            if (falha) {
+                resposta.error(criarErroHttp(401, request.url));
+            } else {
+                resposta.next(new HttpResponse({status: 200}));
+                resposta.complete();
+            }
+            expect(retorno).not.toHaveBeenCalled();
+            expect(usuarioAutenticadoServiceMock.logout).not.toHaveBeenCalled();
+        });
+    }
+
+    for (const troca of ['sessão', 'organização']) {
+        for (const status of [200, 401]) {
+            it('deve descartar POST tardio com HTTP ' + status + ' após troca de ' + troca, () => {
+                const resposta = new Subject<HttpResponse<unknown>>();
+                const request = new HttpRequest('POST', environment.api + '/perfil', null);
+                contextoOrganizacaoServiceMock.retornarIdOrganizacaoAtiva.and.returnValue('10');
+                httpHandlerMock.handle.and.returnValue(resposta);
+                const retorno = jasmine.createSpy('retorno');
+                const fim = jasmine.createSpy('fim');
+
+                interceptor.intercept(request, httpHandlerMock).subscribe({
+                    next: retorno, error: retorno, complete: fim
+                });
+                expect(obterRequestDaChamada(0).headers.get('X-Organizacao-Id')).toBe('10');
+                expect(fim).not.toHaveBeenCalled();
+
+                if (troca === 'sessão') {
+                    usuarioAutenticadoServiceMock.retornarGeracaoSessao.and.returnValue(2);
+                } else {
+                    contextoOrganizacaoServiceMock.retornarIdOrganizacaoAtiva.and.returnValue('20');
+                    contextoOrganizacaoServiceMock.retornarGeracaoContexto.and.returnValue(2);
+                }
+                if (status === 401) {
+                    resposta.error(criarErroHttp(status, request.url));
+                } else {
+                    resposta.next(new HttpResponse({status}));
+                    resposta.complete();
+                }
+
+                expect(fim).toHaveBeenCalledTimes(1);
+                expect(retorno).not.toHaveBeenCalled();
+                expect(httpHandlerMock.handle).toHaveBeenCalledTimes(1);
+                expect(autenticacaoServiceMock.renovarToken).not.toHaveBeenCalled();
+                expect(usuarioAutenticadoServiceMock.logout).not.toHaveBeenCalled();
+                expect(toastrMock.warning).not.toHaveBeenCalled();
+                expect(toastrMock.error).not.toHaveBeenCalled();
+            });
+        }
+    }
+
+    for (const metodo of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+        it('deve renovar sem repetir ' + metodo + ' após 401', () => {
+            const request = new HttpRequest(metodo, environment.api + '/perfil', null);
+            const erro = criarErroHttp(401, request.url);
+            httpHandlerMock.handle.and.returnValue(throwError(() => erro));
+            const receber = jasmine.createSpy('receber');
+            interceptor.intercept(request, httpHandlerMock).subscribe({
+                next: () => fail('Confirmação indevida'), error: receber
+            });
+            expect(receber).toHaveBeenCalledOnceWith(erro);
+            expect(toastrMock.warning).toHaveBeenCalledOnceWith(jasmine.stringContaining('sem confirmação'));
+            expect(httpHandlerMock.handle).toHaveBeenCalledTimes(1);
+            expect(autenticacaoServiceMock.renovarToken).toHaveBeenCalledTimes(1);
+        });
+    }
+
+    it('deve repetir HEAD uma única vez com a organização inicial', () => {
+        const request = new HttpRequest('HEAD', environment.api + '/perfil');
+        contextoOrganizacaoServiceMock.retornarIdOrganizacaoAtiva.and.returnValue('10');
+        httpHandlerMock.handle.and.returnValues(
+            throwError(() => criarErroHttp(401, request.url)), of(new HttpResponse({status: 200}))
+        );
+        interceptor.intercept(request, httpHandlerMock).subscribe();
+        expect(httpHandlerMock.handle).toHaveBeenCalledTimes(2);
+        expect(obterRequestDaChamada(1).method).toBe('HEAD');
+        expect(obterRequestDaChamada(1).headers.get('X-Organizacao-Id')).toBe('10');
+    });
+
+    it('deve manter o refresh novo após falha do anterior em outra sessão', () => {
+        const anterior = new Subject<TokenJwt>();
+        const atual = new Subject<TokenJwt>();
+        const request = criarRequestProtegida('/perfil');
+        autenticacaoServiceMock.renovarToken.and.returnValues(anterior, atual);
+        httpHandlerMock.handle.and.returnValue(throwError(() => criarErroHttp(401, request.url)));
+        const retorno = jasmine.createSpy('retorno');
+        interceptor.intercept(request, httpHandlerMock).subscribe({next: retorno, error: retorno});
+        usuarioAutenticadoServiceMock.retornarGeracaoSessao.and.returnValue(2);
+        interceptor.intercept(request, httpHandlerMock).subscribe();
+        anterior.error(criarErroRefreshInvalido());
+        interceptor.intercept(request, httpHandlerMock).subscribe();
+        expect(autenticacaoServiceMock.renovarToken).toHaveBeenCalledTimes(2);
+        expect(retorno).not.toHaveBeenCalled();
+        expect(usuarioAutenticadoServiceMock.logout).not.toHaveBeenCalled();
+        atual.complete();
+    });
+
+    it('deve bloquear envio quando outra aba substitui a sessão', () => {
+        usuarioAutenticadoServiceMock.sessaoAtual.and.returnValue(false);
+        interceptor.intercept(criarRequestProtegida('/perfil'), httpHandlerMock).subscribe();
+        expect(httpHandlerMock.handle).not.toHaveBeenCalled();
+        expect(toastrMock.warning).toHaveBeenCalledTimes(1);
+    });
+
+    it('deve versionar somente a API e manter o cabeçalho decimal exato', () => {
+        contextoOrganizacaoServiceMock.retornarIdOrganizacaoAtiva.and.returnValue('9007199254740993');
+        interceptor.intercept(criarRequestProtegida('/usuario'), httpHandlerMock).subscribe();
+        interceptor.intercept(criarRequestProtegida('/login'), httpHandlerMock).subscribe();
+        interceptor.intercept(new HttpRequest('GET', 'https://externo.invalid/'), httpHandlerMock).subscribe();
+        expect(obterRequestDaChamada(0).headers.get('X-Organizacao-Id')).toBe('9007199254740993');
+        expect(obterRequestDaChamada(0).headers.get('X-ERP-Contrato')).toBe('2');
+        expect(obterRequestDaChamada(1).headers.get('X-ERP-Contrato')).toBe('2');
+        expect(obterRequestDaChamada(2).headers.has('X-ERP-Contrato')).toBeFalse();
     });
 
     function criarRequestProtegida(

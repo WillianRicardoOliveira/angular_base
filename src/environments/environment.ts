@@ -1,6 +1,8 @@
+import type {AmbientePublico} from './ambiente-publico';
+
 export const environment = {
     production: false,
-    api: 'http://localhost:8080',
+    api: '/api',
 
     sso: {
         clientId: 'e807cbd8-3d3c-4292-a7df-e8f1e94076e6',
@@ -8,4 +10,4 @@ export const environment = {
         apiScope:
             'api://e807cbd8-3d3c-4292-a7df-e8f1e94076e6/Employees.Read.All'
     }
-};
+} satisfies AmbientePublico;

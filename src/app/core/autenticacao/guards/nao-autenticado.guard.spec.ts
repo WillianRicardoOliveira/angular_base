@@ -1,3 +1,4 @@
+import {RetornoConvite} from '@/core/autenticacao/retorno-convite';
 import { TestBed } from '@angular/core/testing';
 import {
     ActivatedRouteSnapshot,
@@ -22,7 +23,7 @@ describe('NaoAutenticadoGuard', () => {
     beforeEach(() => {
         routerMock = jasmine.createSpyObj<Router>(
             'Router',
-            ['navigateByUrl']
+            ['navigateByUrl', 'currentNavigation']
         );
 
         tokenServiceMock =
@@ -94,7 +95,7 @@ describe('NaoAutenticadoGuard', () => {
 
         expect(routerMock.navigateByUrl)
             .toHaveBeenCalledOnceWith(
-                '/convites/organizacao/aceitar?token=token-convite'
+                '/convites/organizacao/aceitar'
             );
     });
 
@@ -158,6 +159,17 @@ describe('NaoAutenticadoGuard', () => {
 
         expect(tokenServiceMock.possuiToken)
             .toHaveBeenCalled();
+    });
+
+    it('preserva somente em memoria o convite quando a sessao ja esta ativa', () => {
+        tokenServiceMock.possuiToken.and.returnValue(true);
+        const info = new RetornoConvite('token-convite');
+        routerMock.currentNavigation.and.returnValue({extras: {info}} as import('@angular/router').Navigation);
+        expect(guard.canActivate(criarRouteSnapshot('/convites/organizacao/aceitar'),
+            routerStateSnapshot)).toBeFalse();
+        expect(routerMock.navigateByUrl).toHaveBeenCalledOnceWith('/convites/organizacao/aceitar',
+            {info: jasmine.any(RetornoConvite)});
+        expect(RetornoConvite.consumir(routerMock)).toBe('');
     });
 
     function criarRouteSnapshot(

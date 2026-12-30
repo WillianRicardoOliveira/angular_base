@@ -1,3 +1,4 @@
+import {identificadorValido} from '@/core/identificador';
 import {
     Component,
     DestroyRef,
@@ -105,7 +106,7 @@ export class PerfilPermissaoComponent
             DestroyRef
         );
 
-    idPerfil = 0;
+    idPerfil = '';
 
     pagina =
         'Permissões do perfil';
@@ -185,13 +186,10 @@ export class PerfilPermissaoComponent
                 .get('idPerfil');
 
         this.idPerfil =
-            Number(parametro);
+            parametro ?? '';
 
         if (
-            !Number.isInteger(
-                this.idPerfil
-            ) ||
-            this.idPerfil <= 0
+            !identificadorValido(this.idPerfil)
         ) {
             void this.router.navigate([
                 '/acesso/perfis'
@@ -247,13 +245,13 @@ export class PerfilPermissaoComponent
                 ],
                 idPermissao: [
                     null,
-                    Validators.required
+                    [Validators.required, controle => identificadorValido(controle.value) ? null : {idInvalido: true}]
                 ]
             });
     }
 
     botaoVisualizar(
-        id: number
+        id: string
     ): void {
         if (!this.podeDetalhar) {
             return;
@@ -335,7 +333,7 @@ export class PerfilPermissaoComponent
     }
 
     botaoExcluir(
-        id: number
+        id: string
     ): void {
         if (!this.podeExcluir) {
             return;

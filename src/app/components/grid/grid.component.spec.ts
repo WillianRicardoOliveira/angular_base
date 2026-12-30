@@ -107,14 +107,14 @@ describe('GridComponent', () => {
     );
 
     it('preserva todas as propriedades por padrão', () => {
-        expect(component.objectKeys({ id: 1, nome: 'Produto' })).toEqual(['id', 'nome']);
+        expect(component.objectKeys({ id: '1', nome: 'Produto' })).toEqual(['id', 'nome']);
     });
 
     it('permite exibir código comercial preservando ID técnico nas ações', () => {
-        const dado = { id: 1, codigo: '9007199254740993', nome: 'Produto' };
+        const dado = { id: '1', codigo: '9007199254740993', nome: 'Produto' };
         component.camposExibidos = ['codigo', 'nome'];
         expect(component.objectKeys(dado)).toEqual(['codigo', 'nome']);
-        expect(dado.id).toBe(1);
+        expect(dado.id).toBe('1');
     });
 
     it(
@@ -301,14 +301,14 @@ describe('GridComponent', () => {
 
             component.executarAcaoExtra(
                 acao,
-                10
+                '10'
             );
 
             expect(
                 acaoExtraSpy
             ).toHaveBeenCalledOnceWith({
                 chave: 'empresas',
-                id: 10
+                id: '10'
             });
         }
     );
@@ -325,12 +325,12 @@ describe('GridComponent', () => {
                 chamarSpy
             );
 
-            component.botaoChamar(10);
+            component.botaoChamar('10');
 
             expect(
                 chamarSpy
             ).toHaveBeenCalledOnceWith(
-                10
+                '10'
             );
         }
     );
@@ -406,7 +406,7 @@ describe('GridComponent', () => {
                 excluirSpy
             );
 
-            component.botaoExcluir(10);
+            component.botaoExcluir('10');
 
             expect(
                 dialogMock.open
@@ -431,7 +431,7 @@ describe('GridComponent', () => {
             expect(
                 excluirSpy
             ).toHaveBeenCalledOnceWith(
-                10
+                '10'
             );
         }
     );
@@ -448,7 +448,7 @@ describe('GridComponent', () => {
                 excluirSpy
             );
 
-            component.botaoExcluir(10);
+            component.botaoExcluir('10');
 
             expect(
                 dialogMock.open

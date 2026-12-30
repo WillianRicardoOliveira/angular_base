@@ -62,10 +62,10 @@ describe('ConfiguracaoInicialService', () => {
         >;
 
     let idOrganizacaoAtiva:
-        number | null;
+        string | null;
 
     beforeEach(() => {
-        idOrganizacaoAtiva = 1;
+        idOrganizacaoAtiva = '1';
 
         contextoOrganizacaoService =
             jasmine.createSpyObj<
@@ -141,7 +141,7 @@ describe('ConfiguracaoInicialService', () => {
                 service
                     .retornarContextoAtual()
             ).toEqual({
-                idOrganizacao: 1,
+                idOrganizacao: '1',
                 carregando: true,
                 erro: false,
                 estado: null
@@ -170,7 +170,7 @@ describe('ConfiguracaoInicialService', () => {
                 service
                     .retornarContextoAtual()
             ).toEqual({
-                idOrganizacao: 1,
+                idOrganizacao: '1',
                 carregando: false,
                 erro: false,
                 estado:
@@ -294,7 +294,7 @@ describe('ConfiguracaoInicialService', () => {
                 service
                     .retornarContextoAtual()
             ).toEqual({
-                idOrganizacao: 1,
+                idOrganizacao: '1',
                 carregando: true,
                 erro: false,
                 estado:
@@ -359,7 +359,7 @@ describe('ConfiguracaoInicialService', () => {
                 service
                     .retornarContextoAtual()
             ).toEqual({
-                idOrganizacao: 1,
+                idOrganizacao: '1',
                 carregando: false,
                 erro: true,
                 estado: null
@@ -425,7 +425,7 @@ describe('ConfiguracaoInicialService', () => {
                 service
                     .retornarContextoAtual()
             ).toEqual({
-                idOrganizacao: 1,
+                idOrganizacao: '1',
                 carregando: false,
                 erro: false,
                 estado:
@@ -449,7 +449,7 @@ describe('ConfiguracaoInicialService', () => {
                     estadoPendente
                 );
 
-            idOrganizacaoAtiva = 2;
+            idOrganizacaoAtiva = '2';
 
             service.consultar()
                 .subscribe();
@@ -458,7 +458,7 @@ describe('ConfiguracaoInicialService', () => {
                 service
                     .retornarContextoAtual()
             ).toEqual({
-                idOrganizacao: 2,
+                idOrganizacao: '2',
                 carregando: true,
                 erro: false,
                 estado: null
@@ -476,7 +476,7 @@ describe('ConfiguracaoInicialService', () => {
                 service
                     .retornarContextoAtual()
             ).toEqual({
-                idOrganizacao: 2,
+                idOrganizacao: '2',
                 carregando: false,
                 erro: false,
                 estado:
@@ -492,7 +492,7 @@ describe('ConfiguracaoInicialService', () => {
             service.consultar()
                 .subscribe();
 
-            idOrganizacaoAtiva = 2;
+            idOrganizacaoAtiva = '2';
 
             service.consultar()
                 .subscribe();
@@ -518,7 +518,7 @@ describe('ConfiguracaoInicialService', () => {
                 service
                     .retornarContextoAtual()
             ).toEqual({
-                idOrganizacao: 2,
+                idOrganizacao: '2',
                 carregando: false,
                 erro: false,
                 estado:
@@ -537,7 +537,7 @@ describe('ConfiguracaoInicialService', () => {
                     }
                 });
 
-            idOrganizacaoAtiva = 2;
+            idOrganizacaoAtiva = '2';
 
             service.consultar()
                 .subscribe();
@@ -568,7 +568,7 @@ describe('ConfiguracaoInicialService', () => {
                 service
                     .retornarContextoAtual()
             ).toEqual({
-                idOrganizacao: 2,
+                idOrganizacao: '2',
                 carregando: false,
                 erro: false,
                 estado:

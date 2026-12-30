@@ -4,6 +4,8 @@ import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@a
 import localePt from '@angular/common/locales/pt';
 import { BrowserModule } from '@angular/platform-browser';
 import {
+    inject,
+    provideAppInitializer,
     LOCALE_ID,
     NgModule
 } from '@angular/core';
@@ -44,6 +46,7 @@ import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 
 /* SECURITY */
+import { AutenticacaoService } from './core/autenticacao/services/autenticacao.service';
 import { AutenticacaoInterceptor } from './core/autenticacao/interceptors/autenticacao.interceptor';
 import { LoginComponent } from '@modules/login/login.component';
 import {
@@ -231,6 +234,7 @@ registerLocaleData(localePt);
         SharedModule
     ],
     providers: [
+        provideAppInitializer(() => inject(AutenticacaoService).restaurar()),
         {
             provide: LOCALE_ID,
             useValue: 'pt-BR'

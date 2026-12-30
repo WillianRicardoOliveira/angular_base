@@ -44,8 +44,9 @@ export const ConfiguracaoInicialGuard =
             .consultar()
             .pipe(
                 map((estado) => {
-                    contextoOrganizacaoService
-                        .confirmarOrganizacaoPronta();
+                    if (!contextoOrganizacaoService.estaTrocandoOrganizacao()) {
+                        contextoOrganizacaoService.confirmarOrganizacaoPronta();
+                    }
 
                     if (
                         estado.proximaEtapa ===

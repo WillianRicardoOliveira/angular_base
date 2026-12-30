@@ -6,21 +6,21 @@ import { environment } from 'environments/environment';
 import type { EstabelecimentoParaEntrada, PaginaProdutosParaEntrada } from './entrada-estoque.service';
 
 export interface SaldoEstoque {
-    idEstabelecimento: number;
-    idProduto: number;
-    idUnidadeMedida: number;
+    idEstabelecimento: string;
+    idProduto: string;
+    idUnidadeMedida: string;
     codigoUnidadeMedida: string;
     saldoFisico: string;
 }
 
 export interface MovimentoEstoque {
-    id: number;
+    id: string;
     tipo: 'ENTRADA' | 'ESTORNO';
     quantidade: string;
-    idUnidadeMedida: number;
-    idUsuario: number;
+    idUnidadeMedida: string;
+    idUsuario: string;
     referenciaOrigem: string | null;
-    idMovimentoOriginal: number | null;
+    idMovimentoOriginal: string | null;
     motivoEstorno: string | null;
     registradoEm: string;
     entradaEstornada: boolean;
@@ -44,7 +44,7 @@ export class ConsultaEstoqueService {
     }
 
     pesquisarProdutos(
-        idEstabelecimento: number, filtro = '', page = 0, size = 20
+        idEstabelecimento: string, filtro = '', page = 0, size = 20
     ): Observable<PaginaProdutosParaEntrada> {
         const params = new HttpParams()
             .set('idEstabelecimento', idEstabelecimento)
@@ -55,7 +55,7 @@ export class ConsultaEstoqueService {
     }
 
     consultarHistorico(
-        idEstabelecimento: number, idProduto: number, page = 0, size = 20, referencia = '',
+        idEstabelecimento: string, idProduto: string, page = 0, size = 20, referencia = '',
         dataInicial = '', dataFinal = ''
     ): Observable<PaginaMovimentosEstoque> {
         const params = new HttpParams()
@@ -72,7 +72,7 @@ export class ConsultaEstoqueService {
         return this.http.get<PaginaMovimentosEstoque>(`${this.api}/movimentos`, { params: parametros });
     }
 
-    consultarSaldo(idEstabelecimento: number, idProduto: number): Observable<SaldoEstoque> {
+    consultarSaldo(idEstabelecimento: string, idProduto: string): Observable<SaldoEstoque> {
         const params = new HttpParams()
             .set('idEstabelecimento', idEstabelecimento)
             .set('idProduto', idProduto);

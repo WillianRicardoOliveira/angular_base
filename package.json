@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "prepare": "husky install",
-    "start": "ng serve",
-    "build": "ng build --configuration production",
+    "start": "node iniciar-local.mjs",
+    "build": "node verificar-artefato.mjs config && ng build --configuration production && node verificar-artefato.mjs pacote",
+    "test:artefato": "node --test verificar-artefato.test.mjs",
     "test": "ng test",
     "lint": "ng lint",
     "e2e": "ng e2e",

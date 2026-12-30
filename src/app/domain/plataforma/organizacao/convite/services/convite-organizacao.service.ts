@@ -82,7 +82,7 @@ export class ConviteOrganizacaoService {
     }
 
     detalhar(
-        id: number
+        id: string
     ): Observable<ConviteOrganizacao> {
         return this.http.get<ConviteOrganizacao>(
             `${this.api}/${id}`
@@ -90,7 +90,7 @@ export class ConviteOrganizacaoService {
     }
 
     revogar(
-        id: number
+        id: string
     ): Observable<void> {
         return this.http.delete<void>(
             `${this.api}/${id}`
@@ -98,7 +98,7 @@ export class ConviteOrganizacaoService {
     }
 
     reenviar(
-        id: number
+        id: string
     ): Observable<ConviteOrganizacao> {
         return this.http.post<ConviteOrganizacao>(
             `${this.api}/${id}/reenvio`,

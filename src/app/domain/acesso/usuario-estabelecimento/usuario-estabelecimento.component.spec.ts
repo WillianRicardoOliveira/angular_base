@@ -106,18 +106,18 @@ describe('UsuarioEstabelecimentoComponent', () => {
     };
 
     const usuarioEmpresa: UsuarioEmpresa = {
-        id: 5,
-        idUsuario: 2,
+        id: '5',
+        idUsuario: '2',
         usuario: 'usuario@empresa.com',
-        idEmpresa: 3,
+        idEmpresa: '3',
         empresa: 'Empresa Exemplo',
         todosEstabelecimentos: false,
         status: 'ATIVO'
     };
 
     const estabelecimento: Estabelecimento = {
-        id: 11,
-        idEmpresa: 3,
+        id: '11',
+        idEmpresa: '3',
         empresa: 'Empresa Exemplo',
         nome: 'Estabelecimento Centro',
         tipo: 'FILIAL',
@@ -126,13 +126,13 @@ describe('UsuarioEstabelecimentoComponent', () => {
     };
 
     const vinculo: UsuarioEstabelecimento = {
-        id: 7,
-        idUsuarioEmpresa: 5,
-        idUsuario: 2,
+        id: '7',
+        idUsuarioEmpresa: '5',
+        idUsuario: '2',
         usuario: 'usuario@empresa.com',
-        idEmpresa: 3,
+        idEmpresa: '3',
         empresa: 'Empresa Exemplo',
-        idEstabelecimento: 11,
+        idEstabelecimento: '11',
         estabelecimento: 'Estabelecimento Centro',
         status: 'ATIVO'
     };
@@ -140,7 +140,7 @@ describe('UsuarioEstabelecimentoComponent', () => {
     beforeEach(async () => {
         organizacaoProntaSubject =
             new BehaviorSubject<OrganizacaoDisponivel | null>({
-                id: 1,
+                id: '1',
                 nome: 'Organizacao 1'
             });
 
@@ -312,21 +312,21 @@ describe('UsuarioEstabelecimentoComponent', () => {
     });
 
     it('deve carregar o contexto e a lista ao inicializar', () => {
-        expect(component.idUsuario).toBe(2);
-        expect(component.idUsuarioEmpresa).toBe(5);
-        expect(component.idEmpresa).toBe(3);
+        expect(component.idUsuario).toBe('2');
+        expect(component.idUsuarioEmpresa).toBe('5');
+        expect(component.idEmpresa).toBe('3');
         expect(component.usuarioNome).toBe('usuario@empresa.com');
         expect(component.empresaNome).toBe('Empresa Exemplo');
 
         expect(usuarioEmpresaServiceMock.detalhar)
-            .toHaveBeenCalledOnceWith(5);
+            .toHaveBeenCalledOnceWith('5');
 
         expect(serviceMock.listar)
             .toHaveBeenCalledOnceWith(
                 0,
                 10,
                 'id,desc',
-                5
+                '5'
             );
     });
 
@@ -360,7 +360,7 @@ describe('UsuarioEstabelecimentoComponent', () => {
             .and.returnValue(
                 of({
                     ...usuarioEmpresa,
-                    idUsuario: 99
+                    idUsuario: '99'
                 })
             );
 
@@ -374,7 +374,7 @@ describe('UsuarioEstabelecimentoComponent', () => {
         expect(routerMock.navigate)
             .toHaveBeenCalledWith([
                 '/acesso/usuarios',
-                2,
+                '2',
                 'empresas'
             ]);
 
@@ -405,7 +405,7 @@ describe('UsuarioEstabelecimentoComponent', () => {
         expect(routerMock.navigate)
             .toHaveBeenCalledWith([
                 '/acesso/usuarios',
-                2,
+                '2',
                 'empresas'
             ]);
 
@@ -435,17 +435,17 @@ describe('UsuarioEstabelecimentoComponent', () => {
                 1,
                 20,
                 'id,desc',
-                5
+                '5'
             );
 
         expect(component.lista)
             .toEqual([
                 {
-                    id: 7,
-                    idUsuarioEmpresa: 5,
+                    id: '7',
+                    idUsuarioEmpresa: '5',
                     usuario: 'usuario@empresa.com',
                     empresa: 'Empresa Exemplo',
-                    idEstabelecimento: 11,
+                    idEstabelecimento: '11',
                     estabelecimento: 'Estabelecimento Centro',
                     status: 'ATIVO'
                 }
@@ -482,7 +482,7 @@ describe('UsuarioEstabelecimentoComponent', () => {
 
         expect(component.formulario.getRawValue())
             .toEqual({
-                idUsuarioEmpresa: 5,
+                idUsuarioEmpresa: '5',
                 idEstabelecimento: null
             });
 
@@ -492,7 +492,7 @@ describe('UsuarioEstabelecimentoComponent', () => {
                 10,
                 'nome,asc',
                 '',
-                3
+                '3'
             );
     });
 
@@ -522,8 +522,8 @@ describe('UsuarioEstabelecimentoComponent', () => {
 
         expect(serviceMock.cadastrar)
             .toHaveBeenCalledOnceWith({
-                idUsuarioEmpresa: 5,
-                idEstabelecimento: 11
+                idUsuarioEmpresa: '5',
+                idEstabelecimento: '11'
             });
 
         expect(serviceMock.listar)
@@ -531,7 +531,7 @@ describe('UsuarioEstabelecimentoComponent', () => {
                 0,
                 10,
                 'id,desc',
-                5
+                '5'
             );
 
         expect(toastrMock.success)
@@ -574,7 +574,7 @@ describe('UsuarioEstabelecimentoComponent', () => {
                 10,
                 'nome,asc',
                 'Centro',
-                3
+                '3'
             );
     }));
 
@@ -583,10 +583,10 @@ describe('UsuarioEstabelecimentoComponent', () => {
             ChavePermissao.UsuarioEstabelecimentoDetalhar
         );
 
-        component.botaoVisualizar(7);
+        component.botaoVisualizar('7');
 
         expect(serviceMock.detalhar)
-            .toHaveBeenCalledOnceWith(7);
+            .toHaveBeenCalledOnceWith('7');
 
         expect(component.isFormulario).toBeTrue();
         expect(component.isVisualizacao).toBeTrue();
@@ -594,11 +594,11 @@ describe('UsuarioEstabelecimentoComponent', () => {
 
         expect(component.formulario.getRawValue())
             .toEqual({
-                id: 7,
-                idUsuarioEmpresa: 5,
+                id: '7',
+                idUsuarioEmpresa: '5',
                 usuario: 'usuario@empresa.com',
                 empresa: 'Empresa Exemplo',
-                idEstabelecimento: 11,
+                idEstabelecimento: '11',
                 estabelecimento: 'Estabelecimento Centro',
                 status: 'ATIVO'
             });
@@ -611,17 +611,17 @@ describe('UsuarioEstabelecimentoComponent', () => {
 
         serviceMock.listar.calls.reset();
 
-        component.botaoExcluir(7);
+        component.botaoExcluir('7');
 
         expect(serviceMock.excluir)
-            .toHaveBeenCalledOnceWith(7);
+            .toHaveBeenCalledOnceWith('7');
 
         expect(serviceMock.listar)
             .toHaveBeenCalledOnceWith(
                 0,
                 10,
                 'id,desc',
-                5
+                '5'
             );
 
         expect(toastrMock.info)
@@ -636,8 +636,8 @@ describe('UsuarioEstabelecimentoComponent', () => {
 
         component.formulario =
             new FormBuilder().group({
-                idUsuarioEmpresa: [5],
-                idEstabelecimento: [11]
+                idUsuarioEmpresa: ['5'],
+                idEstabelecimento: ['11']
             });
 
         component.lista = [
@@ -651,7 +651,7 @@ describe('UsuarioEstabelecimentoComponent', () => {
         component.totalRegistros = 1;
         component.paginaAtual = 2;
         component.tamanhoPagina = 20;
-        component.idEmpresa = 3;
+        component.idEmpresa = '3';
         component.usuarioNome =
             'usuario@empresa.com';
         component.empresaNome =
@@ -687,7 +687,7 @@ describe('UsuarioEstabelecimentoComponent', () => {
             .toBe(10);
 
         expect(component.idEmpresa)
-            .toBe(0);
+            .toBe('');
 
         expect(component.usuarioNome)
             .toBe('');
@@ -702,7 +702,7 @@ describe('UsuarioEstabelecimentoComponent', () => {
             .not.toHaveBeenCalled();
 
         organizacaoProntaSubject.next({
-            id: 2,
+            id: '2',
             nome: 'Organizacao 2'
         });
 
@@ -712,7 +712,7 @@ describe('UsuarioEstabelecimentoComponent', () => {
         expect(routerMock.navigate)
             .toHaveBeenCalledOnceWith([
                 '/acesso/usuarios',
-                2,
+                '2',
                 'empresas'
             ]);
     });

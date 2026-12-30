@@ -226,7 +226,7 @@ export class MarcaComponent extends Base {
      *
      * @remarks Bloqueia a edição de marcas removidas e busca os detalhes para edição ou visualização.
      */
-    override carregarFormulario(id?: number): void {
+    override carregarFormulario(id?: string): void {
         if (!this.organizacaoPronta) {
             return;
         }
@@ -359,7 +359,7 @@ export class MarcaComponent extends Base {
      *
      * @remarks Exige permissão de exclusão, ignora marcas removidas e preserva mensagens de regras de negócio da API.
      */
-    override botaoExcluir(id: number): void {
+    override botaoExcluir(id: string): void {
         const marca = this.lista.find(item => item.id === id);
 
         if (

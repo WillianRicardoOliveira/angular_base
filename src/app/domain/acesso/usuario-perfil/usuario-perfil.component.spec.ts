@@ -117,11 +117,11 @@ describe('UsuarioPerfilComponent', () => {
     };
 
     const vinculo = {
-        id: 5,
-        idUsuario: 2,
+        id: '5',
+        idUsuario: '2',
         usuario:
             'usuario@empresa.com',
-        idPerfil: 3,
+        idPerfil: '3',
         perfil:
             'Administrador',
         status:
@@ -133,7 +133,7 @@ describe('UsuarioPerfilComponent', () => {
             new BehaviorSubject<
                 OrganizacaoDisponivel | null
             >({
-                id: 1,
+                id: '1',
                 nome:
                     'Organização 1'
             });
@@ -301,7 +301,9 @@ describe('UsuarioPerfilComponent', () => {
             ).toEqual([
                 'Código do perfil',
                 'Perfil',
-                'Status'
+                'Status',
+                'Abrangência',
+                'Código do alvo'
             ]);
         }
     );
@@ -317,13 +319,13 @@ describe('UsuarioPerfilComponent', () => {
 
             expect(
                 component.idUsuario
-            ).toBe(2);
+            ).toBe('2');
 
             expect(
                 serviceMock
                     .listarPorUsuario
             ).toHaveBeenCalledOnceWith(
-                2
+                '2'
             );
         }
     );
@@ -343,8 +345,8 @@ describe('UsuarioPerfilComponent', () => {
 
             component.formulario =
                 new FormBuilder().group({
-                    idUsuario: [2],
-                    idPerfil: [3]
+                    idUsuario: ['2'],
+                    idPerfil: ['3']
                 });
 
             component.lista = [
@@ -406,8 +408,8 @@ describe('UsuarioPerfilComponent', () => {
 
             component.formulario =
                 new FormBuilder().group({
-                    idUsuario: [2],
-                    idPerfil: [3]
+                    idUsuario: ['2'],
+                    idPerfil: ['3']
                 });
 
             component.lista = [
@@ -425,7 +427,7 @@ describe('UsuarioPerfilComponent', () => {
             ).not.toHaveBeenCalled();
 
             organizacaoProntaSubject.next({
-                id: 2,
+                id: '2',
                 nome:
                     'Organização 2'
             });
@@ -461,8 +463,8 @@ describe('UsuarioPerfilComponent', () => {
                 .returnValue(
                     of([
                         {
-                            id: 5,
-                            idPerfil: 3,
+                            id: '5',
+                            idPerfil: '3',
                             perfil:
                                 'Administrador',
                             status:
@@ -570,8 +572,10 @@ describe('UsuarioPerfilComponent', () => {
                 component.formulario
                     .getRawValue()
             ).toEqual({
-                idUsuario: 2,
-                idPerfil: null
+                idUsuario: '2',
+                idPerfil: null,
+                tipoAbrangencia: 'ORGANIZACAO',
+                idAlvoAbrangencia: null
             });
 
             expect(
@@ -614,12 +618,12 @@ describe('UsuarioPerfilComponent', () => {
                     of(vinculo)
                 );
 
-            component.botaoVisualizar(5);
+            component.botaoVisualizar('5');
 
             expect(
                 serviceMock.detalhar
             ).toHaveBeenCalledOnceWith(
-                5
+                '5'
             );
 
             expect(
@@ -642,7 +646,11 @@ describe('UsuarioPerfilComponent', () => {
             expect(
                 component.formulario
                     .getRawValue()
-            ).toEqual(vinculo);
+            ).toEqual({
+                ...vinculo,
+                tipoAbrangencia: 'Não informada',
+                idAlvoAbrangencia: 'Não informado'
+            });
         }
     );
 
@@ -650,7 +658,7 @@ describe('UsuarioPerfilComponent', () => {
         'não deve detalhar sem permissão',
         () => {
 
-            component.botaoVisualizar(5);
+            component.botaoVisualizar('5');
 
             expect(
                 serviceMock.detalhar
@@ -678,15 +686,16 @@ describe('UsuarioPerfilComponent', () => {
 
             component.formulario
                 .get('idPerfil')
-                ?.setValue(3);
+                ?.setValue('3');
 
             component.salvar();
 
             expect(
                 serviceMock.cadastrar
             ).toHaveBeenCalledOnceWith({
-                idUsuario: 2,
-                idPerfil: 3
+                idUsuario: '2',
+                idPerfil: '3',
+                abrangencia: null
             });
 
             expect(
@@ -734,8 +743,8 @@ describe('UsuarioPerfilComponent', () => {
 
             component.formulario =
                 new FormBuilder().group({
-                    idUsuario: [2],
-                    idPerfil: [3]
+                    idUsuario: ['2'],
+                    idPerfil: ['3']
                 });
 
             component.salvar();
@@ -762,12 +771,12 @@ describe('UsuarioPerfilComponent', () => {
                     of(undefined)
                 );
 
-            component.botaoExcluir(5);
+            component.botaoExcluir('5');
 
             expect(
                 serviceMock.excluir
             ).toHaveBeenCalledOnceWith(
-                5
+                '5'
             );
 
             expect(
@@ -787,7 +796,7 @@ describe('UsuarioPerfilComponent', () => {
         'não deve excluir sem permissão',
         () => {
 
-            component.botaoExcluir(5);
+            component.botaoExcluir('5');
 
             expect(
                 serviceMock.excluir
@@ -808,7 +817,7 @@ describe('UsuarioPerfilComponent', () => {
 
             component.formulario
                 .get('idPerfil')
-                ?.setValue(3);
+                ?.setValue('3');
 
             component.cancelar();
 
@@ -925,7 +934,7 @@ describe('UsuarioPerfilComponent', () => {
                     )
                 );
 
-            component.botaoVisualizar(5);
+            component.botaoVisualizar('5');
 
             expect(
                 toastrMock.error
@@ -960,7 +969,7 @@ describe('UsuarioPerfilComponent', () => {
 
             component.formulario
                 .get('idPerfil')
-                ?.setValue(3);
+                ?.setValue('3');
 
             component.salvar();
 
@@ -993,7 +1002,7 @@ describe('UsuarioPerfilComponent', () => {
                     )
                 );
 
-            component.botaoExcluir(5);
+            component.botaoExcluir('5');
 
             expect(
                 toastrMock.error

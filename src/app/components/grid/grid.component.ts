@@ -27,7 +27,7 @@ export interface AcaoExtraGrid {
 
 export interface EventoAcaoExtraGrid {
     chave: string;
-    id: number;
+    id: string;
 }
 
 @Component({
@@ -143,7 +143,7 @@ export class GridComponent
 
     @Output()
     alterarSenha =
-        new EventEmitter<number>();
+        new EventEmitter<string>();
 
     @Output()
     pesquisa =
@@ -226,13 +226,13 @@ export class GridComponent
     }
 
     botaoEditar(
-        id: number
+        id: string
     ): void {
         this.editar.emit(id);
     }
 
     botaoExcluir(
-        id: number
+        id: string
     ): void {
         const referencia =
             this.dialog.open(
@@ -268,13 +268,13 @@ export class GridComponent
     }
 
     botaoVisualizar(
-        id: number
+        id: string
     ): void {
         this.visualizar.emit(id);
     }
 
     botaoAlterarSenha(
-        id: number
+        id: string
     ): void {
         this.alterarSenha.emit(id);
     }
@@ -286,14 +286,14 @@ export class GridComponent
     }
 
     botaoChamar(
-        id: number
+        id: string
     ): void {
         this.chamar.emit(id);
     }
 
     executarAcaoExtra(
         acao: AcaoExtraGrid,
-        id: number
+        id: string
     ): void {
         this.acaoExtra.emit({
             chave: acao.chave,

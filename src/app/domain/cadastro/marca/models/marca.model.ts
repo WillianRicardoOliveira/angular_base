@@ -5,12 +5,12 @@ export interface MarcaEntrada {
 
 /** Dados necessários para renomear uma Marca existente. */
 export interface MarcaAtualizacao extends MarcaEntrada {
-    id: number;
+    id: string;
 }
 
 /** Representação da Marca nas consultas de listagem e opções. */
 export interface MarcaLista {
-    id: number;
+    id: string;
     nome: string;
     status: 'ATIVO' | 'INATIVO' | 'REMOVIDO';
 }
@@ -19,10 +19,10 @@ export interface MarcaLista {
 export interface MarcaDetalhe extends MarcaLista {
     auditoria: {
         criadoEm: string | null;
-        criadoPor: number | null;
+        criadoPor: string | null;
         atualizadoEm: string | null;
-        atualizadoPor: number | null;
+        atualizadoPor: string | null;
         removidoEm: string | null;
-        removidoPor: number | null;
+        removidoPor: string | null;
     };
 }

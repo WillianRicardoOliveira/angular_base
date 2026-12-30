@@ -11,6 +11,7 @@ import {
 import {
     Router
 } from '@angular/router';
+import {ToastrService} from 'ngx-toastr';
 
 import {
     Subject,
@@ -87,6 +88,7 @@ export class UserComponent
         private usuarioAutenticadoService:
             UsuarioAutenticadoService,
         private router: Router,
+        private toastr: ToastrService,
         private elementRef:
             ElementRef<HTMLElement>
     ) {}
@@ -173,6 +175,14 @@ export class UserComponent
     logout(): void {
         this.fecharMenu();
 
+        const usuario = this.usuarioAutenticadoService;
+        if (!usuario.sessaoAtual(usuario.retornarGeracaoSessao())) {
+            // A sessão de outra aba não deve sofrer logout remoto ou limpeza do MSAL.
+            this.autenticacaoService.limparSessaoLocal();
+            void this.router.navigate(['/login']);
+            return;
+        }
+
         this.autenticacaoService
             .logout()
             .subscribe({
@@ -180,6 +190,7 @@ export class UserComponent
                     void this.finalizarLogout();
                 },
                 error: () => {
+                    this.toastr.warning('Sessão encerrada neste navegador. O servidor não confirmou a saída.');
                     void this.finalizarLogout();
                 }
             });
@@ -213,13 +224,18 @@ export class UserComponent
     private async finalizarLogout():
         Promise<void> {
 
+        const usuario = this.usuarioAutenticadoService;
+        const sessao = usuario.retornarGeracaoSessao();
         try {
             await this.microsoftSsoService
-                .limparCacheLocal();
+                .limparCacheLocal(() => usuario.sessaoAtual(sessao));
         } catch {
             // A sessão interna já foi encerrada.
         }
 
+        if (!usuario.sessaoAtual(sessao)) {
+            return;
+        }
         await this.router.navigate([
             '/login'
         ]);

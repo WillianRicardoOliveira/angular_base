@@ -126,7 +126,7 @@ describe('PermissaoComponent', () => {
             new BehaviorSubject<
                 OrganizacaoDisponivel | null
             >({
-                id: 1,
+                id: '1',
                 nome:
                     'Organização 1'
             });
@@ -317,7 +317,7 @@ describe('PermissaoComponent', () => {
 
             const formulario =
                 component.campos({
-                    id: 10,
+                    id: '10',
                     nome:
                         'Listar usuários',
                     chave:
@@ -331,7 +331,7 @@ describe('PermissaoComponent', () => {
             expect(
                 formulario.getRawValue()
             ).toEqual({
-                id: 10,
+                id: '10',
                 nome:
                     'Listar usuários',
                 chave:
@@ -359,7 +359,8 @@ describe('PermissaoComponent', () => {
                 undefined,
                 undefined,
                 undefined,
-                NaN
+                undefined,
+                3
             );
         }
     );
@@ -375,7 +376,7 @@ describe('PermissaoComponent', () => {
 
             component.formulario =
                 component.campos({
-                    id: 10,
+                    id: '10',
                     nome:
                         'Listar usuários',
                     chave:
@@ -388,7 +389,7 @@ describe('PermissaoComponent', () => {
 
             component.lista = [
                 {
-                    id: 10,
+                    id: '10',
                     nome:
                         'Listar usuários',
                     chave:
@@ -422,7 +423,7 @@ describe('PermissaoComponent', () => {
             ).toBe(0);
 
             organizacaoProntaSubject.next({
-                id: 2,
+                id: '2',
                 nome:
                     'Organização 2'
             });
@@ -455,7 +456,8 @@ describe('PermissaoComponent', () => {
                 undefined,
                 undefined,
                 undefined,
-                NaN
+                undefined,
+                3
             );
         }
     );
@@ -471,7 +473,7 @@ describe('PermissaoComponent', () => {
 
             component.formulario =
                 component.campos({
-                    id: 10,
+                    id: '10',
                     nome:
                         'Listar usuários',
                     chave:
@@ -484,7 +486,7 @@ describe('PermissaoComponent', () => {
 
             component.lista = [
                 {
-                    id: 10,
+                    id: '10',
                     nome:
                         'Listar usuários',
                     chave:
@@ -540,7 +542,7 @@ describe('PermissaoComponent', () => {
                 .and
                 .returnValue(
                     of({
-                        id: 10,
+                        id: '10',
                         nome:
                             'Listar usuários',
                         chave:
@@ -552,13 +554,13 @@ describe('PermissaoComponent', () => {
                     }) as never
                 );
 
-            component.botaoVisualizar(10);
+            component.botaoVisualizar('10');
 
             expect(
                 baseServiceMock.detalhar
             ).toHaveBeenCalledOnceWith(
                 'permissao',
-                10
+                '10'
             );
 
             expect(
@@ -581,7 +583,7 @@ describe('PermissaoComponent', () => {
                 component.formulario
                     .getRawValue()
             ).toEqual({
-                id: 10,
+                id: '10',
                 nome:
                     'Listar usuários',
                 chave:
@@ -618,8 +620,8 @@ describe('PermissaoComponent', () => {
             ).toBeFalse();
 
             component.botaoAdicionar();
-            component.botaoEditar(10);
-            component.botaoExcluir(10);
+            component.botaoEditar('10');
+            component.botaoExcluir('10');
             component.salvar();
 
             expect(

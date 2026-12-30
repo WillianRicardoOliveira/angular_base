@@ -1,0 +1,11 @@
+{
+  "/api/": {
+    "target": "https://localhost:8080",
+    "secure": true,
+    "changeOrigin": false,
+    "xfwd": false,
+    "pathRewrite": {
+      "^/api/": "/"
+    }
+  }
+}

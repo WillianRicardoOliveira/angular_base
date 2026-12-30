@@ -11,8 +11,8 @@ export interface Pagina<T> {
 }
 
 export interface CadastrarUsuarioEstabelecimento {
-    idUsuarioEmpresa: number;
-    idEstabelecimento: number;
+    idUsuarioEmpresa: string;
+    idEstabelecimento: string;
 }
 
 @Injectable({
@@ -31,7 +31,7 @@ export class UsuarioEstabelecimentoService {
         page?: number,
         size?: number,
         sort?: string,
-        idUsuarioEmpresa?: number
+        idUsuarioEmpresa?: string
     ): Observable<Pagina<UsuarioEstabelecimento>> {
         let params = new HttpParams();
 
@@ -66,13 +66,13 @@ export class UsuarioEstabelecimentoService {
         );
     }
 
-    detalhar(id: number): Observable<UsuarioEstabelecimento> {
+    detalhar(id: string): Observable<UsuarioEstabelecimento> {
         return this.http.get<UsuarioEstabelecimento>(
             `${this.api}/acesso/usuario-estabelecimento/${id}`
         );
     }
 
-    excluir(id: number): Observable<void> {
+    excluir(id: string): Observable<void> {
         return this.http.delete<void>(
             `${this.api}/acesso/usuario-estabelecimento/${id}`
         );

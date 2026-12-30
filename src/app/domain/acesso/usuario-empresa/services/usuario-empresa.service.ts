@@ -26,13 +26,13 @@ export interface Pagina<T> {
 }
 
 export interface CadastrarUsuarioEmpresa {
-    idUsuario: number;
-    idEmpresa: number;
+    idUsuario: string;
+    idEmpresa: string;
     todosEstabelecimentos: boolean;
 }
 
 export interface AtualizarUsuarioEmpresa {
-    id: number;
+    id: string;
     todosEstabelecimentos: boolean;
 }
 
@@ -53,8 +53,8 @@ export class UsuarioEmpresaService {
         page?: number,
         size?: number,
         sort?: string,
-        idUsuario?: number,
-        idEmpresa?: number
+        idUsuario?: string,
+        idEmpresa?: string
     ): Observable<Pagina<UsuarioEmpresa>> {
         let params = new HttpParams();
 
@@ -170,7 +170,7 @@ export class UsuarioEmpresaService {
     }
 
     detalhar(
-        id: number
+        id: string
     ): Observable<UsuarioEmpresa> {
         return this.http.get<UsuarioEmpresa>(
             `${this.api}/acesso/usuario-empresa/${id}`
@@ -178,7 +178,7 @@ export class UsuarioEmpresaService {
     }
 
     excluir(
-        id: number
+        id: string
     ): Observable<void> {
         return this.http.delete<void>(
             `${this.api}/acesso/usuario-empresa/${id}`

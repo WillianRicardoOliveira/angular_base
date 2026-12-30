@@ -62,11 +62,11 @@ describe('UsuarioEmpresaService', () => {
             const resposta = {
                 content: [
                     {
-                        id: 10,
-                        idUsuario: 2,
+                        id: '10',
+                        idUsuario: '2',
                         usuario:
                             'usuario@empresa.com',
-                        idEmpresa: 3,
+                        idEmpresa: '3',
                         empresa:
                             'Empresa Exemplo',
                         todosEstabelecimentos:
@@ -82,8 +82,8 @@ describe('UsuarioEmpresaService', () => {
                 1,
                 20,
                 'id,asc',
-                2,
-                3
+                '2',
+                '3'
             ).subscribe((resultado) => {
                 expect(resultado)
                     .toEqual(resposta);
@@ -207,7 +207,7 @@ describe('UsuarioEmpresaService', () => {
             const resposta = {
                 content: [
                     {
-                        id: 3,
+                        id: '3',
                         nome:
                             'Empresa Exemplo',
                         status:
@@ -342,17 +342,17 @@ describe('UsuarioEmpresaService', () => {
         'deve cadastrar vinculo entre usuario e empresa',
         () => {
             const dados = {
-                idUsuario: 2,
-                idEmpresa: 3,
+                idUsuario: '2',
+                idEmpresa: '3',
                 todosEstabelecimentos: true
             };
 
             const resposta = {
-                id: 10,
-                idUsuario: 2,
+                id: '10',
+                idUsuario: '2',
                 usuario:
                     'usuario@empresa.com',
-                idEmpresa: 3,
+                idEmpresa: '3',
                 empresa:
                     'Empresa Exemplo',
                 todosEstabelecimentos: true,
@@ -384,16 +384,16 @@ describe('UsuarioEmpresaService', () => {
         'deve atualizar somente o acesso a todos os estabelecimentos',
         () => {
             const dados = {
-                id: 10,
+                id: '10',
                 todosEstabelecimentos: false
             };
 
             const resposta = {
-                id: 10,
-                idUsuario: 2,
+                id: '10',
+                idUsuario: '2',
                 usuario:
                     'usuario@empresa.com',
-                idEmpresa: 3,
+                idEmpresa: '3',
                 empresa:
                     'Empresa Exemplo',
                 todosEstabelecimentos: false,
@@ -416,7 +416,7 @@ describe('UsuarioEmpresaService', () => {
 
             expect(request.request.body)
                 .toEqual({
-                    id: 10,
+                    id: '10',
                     todosEstabelecimentos: false
                 });
 
@@ -436,11 +436,11 @@ describe('UsuarioEmpresaService', () => {
         'deve detalhar vinculo por id',
         () => {
             const resposta = {
-                id: 10,
-                idUsuario: 2,
+                id: '10',
+                idUsuario: '2',
                 usuario:
                     'usuario@empresa.com',
-                idEmpresa: 3,
+                idEmpresa: '3',
                 empresa:
                     'Empresa Exemplo',
                 todosEstabelecimentos: true,
@@ -448,7 +448,7 @@ describe('UsuarioEmpresaService', () => {
                     'ATIVO' as const
             };
 
-            service.detalhar(10)
+            service.detalhar('10')
                 .subscribe((resultado) => {
                     expect(resultado)
                         .toEqual(resposta);
@@ -470,7 +470,7 @@ describe('UsuarioEmpresaService', () => {
     it(
         'deve excluir vinculo por id',
         () => {
-            service.excluir(10)
+            service.excluir('10')
                 .subscribe((resultado) => {
                     expect(resultado)
                         .toBeNull();

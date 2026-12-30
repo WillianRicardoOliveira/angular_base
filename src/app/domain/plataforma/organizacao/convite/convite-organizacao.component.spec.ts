@@ -67,7 +67,7 @@ describe('ConviteOrganizacaoComponent', () => {
     };
 
     const convite: ConviteOrganizacao = {
-        id: 4,
+        id: '4',
         nomeOrganizacao: 'Organizacao Exemplo',
         emailAdministrador: 'admin@empresa.com',
         criadoEm: '2026-08-26T10:00:00',
@@ -320,10 +320,10 @@ describe('ConviteOrganizacaoComponent', () => {
                         .PlataformaOrganizacaoDetalhar
             );
 
-        component.botaoVisualizar(4);
+        component.botaoVisualizar('4');
 
         expect(serviceMock.detalhar)
-            .toHaveBeenCalledOnceWith(4);
+            .toHaveBeenCalledOnceWith('4');
 
         expect(component.isLista).toBeFalse();
         expect(component.isFormulario).toBeTrue();
@@ -348,7 +348,7 @@ describe('ConviteOrganizacaoComponent', () => {
         expect(dialogMock.open).toHaveBeenCalled();
 
         expect(serviceMock.revogar)
-            .toHaveBeenCalledOnceWith(4);
+            .toHaveBeenCalledOnceWith('4');
 
         expect(serviceMock.listar)
             .toHaveBeenCalled();
@@ -372,7 +372,7 @@ describe('ConviteOrganizacaoComponent', () => {
         component.botaoReenviar(convite);
 
         expect(serviceMock.reenviar)
-            .toHaveBeenCalledOnceWith(4);
+            .toHaveBeenCalledOnceWith('4');
 
         expect(serviceMock.listar)
             .toHaveBeenCalled();

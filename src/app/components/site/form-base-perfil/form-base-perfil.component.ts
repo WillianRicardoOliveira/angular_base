@@ -30,32 +30,33 @@ export class FormBasePerfilComponent implements OnInit {
 
   ngOnInit() {
     this.cadastroForm = this.formBuilder.group({
-      nome: ["Willian Ricardo Oliveira", Validators.required],
-      nascimento: ["12/02/1990", [Validators.required]],
+      nome: ["", Validators.required],
+      nascimento: ["", [Validators.required]],
       genero: ['Outro'],
-      cpf: ["064.883.839-06", [Validators.required]],
-      telefone: ["(41)98875-5471", Validators.required],
+      cpf: ["", [Validators.required]],
+      telefone: ["", Validators.required],
 
       endereco: this.formBuilder.group({
-        cep: ["82720000", Validators.required],
-        logradouro: ["Estrada Guilherme Weigert", Validators.required],
-        complemento: ["AP 14 BL 42"],
-        bairro: ["Santa Cândida", Validators.required],
+        cep: ["", Validators.required],
+        logradouro: ["", Validators.required],
+        complemento: [""],
+        bairro: ["", Validators.required],
         //estado: this.estadoControl,
-        localidade: ["Curitiba", Validators.required],
-        uf: ["PR", Validators.required],
-        numero: ["2245", Validators.required]
+        localidade: ["", Validators.required],
+        uf: ["", Validators.required],
+        numero: ["", Validators.required]
       }),
       usuario: this.formBuilder.group({
-        email: ["willian.vancouver@gmail.com", [Validators.required, Validators.email]],
-        senha: ["123456", [Validators.required, Validators.minLength(3)]],
-        confirmarEmail: ["willian.vancouver@gmail.com", [Validators.required, Validators.email, FormValidations.equalTo('usuario.email')]],
-        confirmarSenha: ["123456", [Validators.required, Validators.minLength(3), FormValidations.equalTo('usuario.senha')]]
+        email: ["", [Validators.required, Validators.email]],
+        senha: ["", [Validators.required, Validators.minLength(3)]],
+        confirmarEmail: ["", [Validators.required, Validators.email, FormValidations.equalTo('usuario.email')]],
+        confirmarSenha: ["", [Validators.required, Validators.minLength(3), FormValidations.equalTo('usuario.senha')]]
       }),
-      aceitarTermos: [true, [Validators.requiredTrue]],
+      aceitarTermos: [false, [Validators.requiredTrue]],
       tipoPessoa: ["CLIENTE"]
     });
     if(this.perfilComponent){
+      this.cadastroForm.get("usuario")?.disable({ emitEvent: false })
       this.cadastroForm.get("aceitarTermos").setValidators(null)
     } else {
       this.cadastroForm.get("aceitarTermos").setValidators([Validators.requiredTrue])

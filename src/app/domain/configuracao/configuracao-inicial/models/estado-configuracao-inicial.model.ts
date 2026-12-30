@@ -10,7 +10,7 @@ export interface EstadoConfiguracaoInicial {
 }
 
 export interface ContextoConfiguracaoInicial {
-    idOrganizacao: number | null;
+    idOrganizacao: string | null;
 
     carregando: boolean;
 

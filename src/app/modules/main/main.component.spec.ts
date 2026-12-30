@@ -1,3 +1,5 @@
+import {UsuarioAutenticadoService} from '@/core/autenticacao/services/usuario-autenticado.service';
+import {MatDialog} from '@angular/material/dialog';
 import {
     NO_ERRORS_SCHEMA
 } from '@angular/core';
@@ -13,7 +15,7 @@ import {
 } from '@ngrx/store';
 
 import {
-    BehaviorSubject
+    BehaviorSubject, Subject
 } from 'rxjs';
 
 import {
@@ -82,7 +84,19 @@ describe('MainComponent', () => {
             )
     };
 
+    const identidade = new BehaviorSubject<object | null>({});
+    const usuario = {
+        retornarUser: () => identidade.asObservable(),
+        retornarOrigem: () => identidade.value ? 'TENANT' : null,
+        retornarGeracaoSessao: () => 1,
+        sessaoAtual: jasmine.createSpy('sessaoAtual')
+    };
+    const dialogos = {closeAll: jasmine.createSpy('closeAll')};
     const contextoOrganizacaoServiceMock = {
+        bloqueioArea: new Subject<void>(),
+        contextoAtual: jasmine.createSpy('contextoAtual'),
+        verificarTrocaExterna: jasmine.createSpy('verificarTrocaExterna'),
+        retornarGeracaoContexto: () => 1,
         retornarTrocaOrganizacaoObservable:
             jasmine.createSpy(
                 'retornarTrocaOrganizacaoObservable'
@@ -104,7 +118,7 @@ describe('MainComponent', () => {
                 new BehaviorSubject<
                     ContextoConfiguracaoInicial
                 >({
-                    idOrganizacao: 1,
+                    idOrganizacao: '1',
                     carregando: false,
                     erro: false,
                     estado: null
@@ -176,6 +190,8 @@ describe('MainComponent', () => {
                         MainComponent
                     ],
                     providers: [
+                        {provide: UsuarioAutenticadoService, useValue: usuario},
+                        {provide: MatDialog, useValue: dialogos},
                         {
                             provide:
                                 Store,
@@ -204,6 +220,10 @@ describe('MainComponent', () => {
     );
 
     beforeEach(() => {
+        identidade.next({});
+        usuario.sessaoAtual.and.returnValue(true);
+        contextoOrganizacaoServiceMock.contextoAtual.and.returnValue(true);
+        dialogos.closeAll.calls.reset();
         fixture =
             TestBed.createComponent(
                 MainComponent
@@ -213,6 +233,58 @@ describe('MainComponent', () => {
             fixture.componentInstance;
 
         fixture.detectChanges();
+    });
+
+    for (const motivo of ['logout', 'storage', 'pageshow', 'navegação']) {
+        it('deve descartar a área anterior por ' + motivo, () => {
+            const tela: HTMLElement = fixture.nativeElement;
+            expect(tela.querySelector('router-outlet')).not.toBeNull();
+            if (motivo === 'logout') {
+                identidade.next(null);
+                identidade.next({});
+            } else if (motivo === 'navegação') {
+                contextoOrganizacaoServiceMock.bloqueioArea.next();
+            } else {
+                if (motivo === 'storage') {
+                    usuario.sessaoAtual.and.returnValue(false);
+                    component.verificarAlteracaoExterna(new StorageEvent('storage'));
+                } else {
+                    contextoOrganizacaoServiceMock.contextoAtual.and.returnValue(false);
+                    component.verificarSessao();
+                }
+            }
+            fixture.detectChanges();
+            expect(tela.querySelector('router-outlet')).toBeNull();
+            expect(tela.querySelector('app-header')).toBeNull();
+            expect(tela.querySelector('a[href="login"]')).not.toBeNull();
+            expect(dialogos.closeAll).toHaveBeenCalledTimes(1);
+        });
+    }
+
+    it('deve processar A → B → A mesmo com a área já bloqueada', () => {
+        const contexto = contextoOrganizacaoServiceMock;
+        contexto.verificarTrocaExterna.calls.reset();
+        contexto.contextoAtual.calls.reset();
+        contexto.contextoAtual.and.returnValue(false);
+        const ida = new StorageEvent('storage', {oldValue: '1', newValue: '2'});
+        const volta = new StorageEvent('storage', {oldValue: '2', newValue: '1'});
+
+        component.verificarAlteracaoExterna(ida);
+        expect(contexto.verificarTrocaExterna).toHaveBeenCalledBefore(contexto.contextoAtual);
+        expect(component.areaBloqueada()).toBeTrue();
+
+        contexto.contextoAtual.and.returnValue(true);
+        component.verificarAlteracaoExterna(volta);
+        expect(contexto.verificarTrocaExterna.calls.allArgs()).toEqual([[ida], [volta]]);
+        expect(component.areaBloqueada()).toBeTrue();
+        expect(dialogos.closeAll).toHaveBeenCalledTimes(1);
+    });
+
+    it('deve preservar a área ao renovar a mesma sessão', () => {
+        identidade.next({});
+        component.verificarSessao();
+        expect(component.areaBloqueada()).toBeFalse();
+        expect(dialogos.closeAll).not.toHaveBeenCalled();
     });
 
     afterEach(() => {
@@ -248,12 +320,13 @@ describe('MainComponent', () => {
         () => {
 
             configuracaoSubject.next({
-                idOrganizacao: 1,
+                idOrganizacao: '1',
                 carregando: true,
                 erro: false,
                 estado: null
             });
 
+            fixture.changeDetectorRef.markForCheck();
             fixture.detectChanges();
 
             expect(
@@ -283,6 +356,7 @@ describe('MainComponent', () => {
                 true
             );
 
+            fixture.changeDetectorRef.markForCheck();
             fixture.detectChanges();
 
             expect(
@@ -301,7 +375,7 @@ describe('MainComponent', () => {
         () => {
 
             configuracaoSubject.next({
-                idOrganizacao: 2,
+                idOrganizacao: '2',
                 carregando: true,
                 erro: false,
                 estado: null
@@ -312,12 +386,13 @@ describe('MainComponent', () => {
             );
 
             configuracaoSubject.next({
-                idOrganizacao: 2,
+                idOrganizacao: '2',
                 carregando: false,
                 erro: false,
                 estado: null
             });
 
+            fixture.changeDetectorRef.markForCheck();
             fixture.detectChanges();
 
             expect(
@@ -329,6 +404,7 @@ describe('MainComponent', () => {
                 false
             );
 
+            fixture.changeDetectorRef.markForCheck();
             fixture.detectChanges();
 
             expect(
@@ -347,19 +423,24 @@ describe('MainComponent', () => {
         () => {
 
             configuracaoSubject.next({
-                idOrganizacao: 1,
+                idOrganizacao: '1',
                 carregando: true,
                 erro: false,
                 estado: null
             });
 
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            expect(obterCamadaCarregamento()).not.toBeNull();
+
             configuracaoSubject.next({
-                idOrganizacao: 1,
+                idOrganizacao: '1',
                 carregando: false,
                 erro: true,
                 estado: null
             });
 
+            fixture.changeDetectorRef.markForCheck();
             fixture.detectChanges();
 
             expect(

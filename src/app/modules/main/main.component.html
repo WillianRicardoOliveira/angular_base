@@ -1,3 +1,9 @@
+@if (areaBloqueada()) {
+    <main role="alert">
+        <p>A sessão ou a organização mudou. A área anterior foi fechada.</p>
+        <a href="login">Voltar ao login</a>
+    </main>
+} @else {
 <app-header>
 </app-header>
 
@@ -48,3 +54,4 @@
     id="sidebar-overlay"
     (click)="onToggleMenuSidebar()">
 </div>
+}

@@ -16,7 +16,7 @@ export interface TipoDocumentoFiscalOpcao {
 }
 
 export interface OrganizacaoPlataforma {
-    id?: number;
+    id?: string;
     nome: string;
     status?: Status;
 }
@@ -27,7 +27,7 @@ export type StatusConviteOrganizacao =
     | 'REVOGADO';
 
 export interface ConviteOrganizacao {
-    id?: number;
+    id?: string;
     nomeOrganizacao: string;
     emailAdministrador: string;
     criadoEm?: string;
@@ -44,12 +44,12 @@ export interface ConsultaConviteOrganizacao {
 }
 
 export interface ResultadoAceiteConviteOrganizacao {
-    idOrganizacao: number;
+    idOrganizacao: string;
     nomeOrganizacao: string;
 }
 
 export interface Usuario {
-    id?: number;
+    id?: string;
     email: string;
     senha?: string;
     status?: Status;
@@ -61,8 +61,8 @@ export interface Pais {
 }
 
 export interface Empresa {
-    id?: number;
-    idEmpresaControladora?: number | null;
+    id?: string;
+    idEmpresaControladora?: string | null;
     empresaControladora?: string | null;
     nome: string;
     razaoSocial?: string;
@@ -75,8 +75,8 @@ export interface Empresa {
 }
 
 export interface Estabelecimento {
-    id?: number;
-    idEmpresa: number;
+    id?: string;
+    idEmpresa: string;
     empresa?: string;
     nome: string;
     tipo: TipoEstabelecimento;
@@ -89,36 +89,36 @@ export interface Estabelecimento {
 }
 
 export interface UsuarioEmpresa {
-    id?: number;
-    idUsuario: number;
+    id?: string;
+    idUsuario: string;
     usuario?: string;
-    idEmpresa: number;
+    idEmpresa: string;
     empresa?: string;
     todosEstabelecimentos: boolean;
     status?: Status;
 }
 
 export interface UsuarioEstabelecimento {
-    id?: number;
-    idUsuarioEmpresa: number;
-    idUsuario?: number;
+    id?: string;
+    idUsuarioEmpresa: string;
+    idUsuario?: string;
     usuario?: string;
-    idEmpresa?: number;
+    idEmpresa?: string;
     empresa?: string;
-    idEstabelecimento: number;
+    idEstabelecimento: string;
     estabelecimento?: string;
     status?: Status;
 }
 
 export interface Perfil {
-    id?: number;
+    id?: string;
     nome: string;
     descricao?: string;
     status?: Status;
 }
 
 export interface Permissao {
-    id?: number;
+    id?: string;
     nome: string;
     chave: string;
     descricao?: string;
@@ -126,24 +126,24 @@ export interface Permissao {
 }
 
 export interface PerfilPermissao {
-    id?: number;
-    idPerfil?: number;
+    id?: string;
+    idPerfil?: string;
     perfil?: string;
-    idPermissao: number;
+    idPermissao: string;
     permissao?: string;
     chave?: string;
     status?: Status;
 }
 
 export interface UsuarioPerfil {
-    id?: number;
-    idUsuario?: number;
+    id?: string;
+    idUsuario?: string;
     usuario?: string;
-    idPerfil: number;
+    idPerfil: string;
     perfil?: string;
     status?: Status;
     tipoAbrangencia?: string | null;
-    idAlvoAbrangencia?: number | null;
+    idAlvoAbrangencia?: string | null;
 }
 
 export interface Fornecedor {

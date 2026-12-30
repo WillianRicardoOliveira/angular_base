@@ -1,3 +1,4 @@
+import {ContextoOrganizacaoService} from '@/core/organizacao/services/contexto-organizacao.service';
 import {
     TestBed
 } from '@angular/core/testing';
@@ -36,6 +37,8 @@ import {
 describe(
     'ConfiguracaoInicialPendenteGuard',
     () => {
+
+        let contexto: jasmine.SpyObj<ContextoOrganizacaoService>;
 
         let service:
             jasmine.SpyObj<
@@ -100,8 +103,14 @@ describe(
                     urlTree
                 );
 
+            contexto = jasmine.createSpyObj<ContextoOrganizacaoService>(
+                'ContextoOrganizacaoService', ['estaTrocandoOrganizacao', 'confirmarOrganizacaoPronta']
+            );
+            contexto.estaTrocandoOrganizacao.and.returnValue(false);
+
             TestBed.configureTestingModule({
                 providers: [
+                    {provide: ContextoOrganizacaoService, useValue: contexto},
                     {
                         provide:
                             ConfiguracaoInicialService,
@@ -316,6 +325,18 @@ describe(
                 ).not.toHaveBeenCalled();
             }
         );
+
+        for (const troca of [false, true]) {
+            it('deve respeitar a confirmação do seletor durante a troca=' + troca, async () => {
+                contexto.estaTrocandoOrganizacao.and.returnValue(troca);
+                service.consultar.and.returnValue(of({
+                    empresaCadastrada: false,
+                    proximaEtapa: ProximaEtapaConfiguracao.Empresa
+                }));
+                expect(await executarGuard()).toBeTrue();
+                expect(contexto.confirmarOrganizacaoPronta.calls.count()).toBe(troca ? 0 : 1);
+            });
+        }
 
         async function executarGuard():
             Promise<boolean | UrlTree> {

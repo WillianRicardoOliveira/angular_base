@@ -1,3 +1,4 @@
+import {identificadorValido} from '@/core/identificador';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -22,7 +23,7 @@ export class EntradaEstoqueComponent {
     private readonly autorizacao = inject(AutorizacaoService);
     private readonly destroyRef = inject(DestroyRef);
     private readonly chavesPendentes = new Map<string, string>();
-    private idOrganizacao: number | null = null;
+    private idOrganizacao: string | null = null;
     private envio?: Subscription;
     private consultaProdutos?: Subscription;
     private filtroProdutosAplicado = '';
@@ -33,8 +34,8 @@ export class EntradaEstoqueComponent {
     readonly nomeOperacao = this.operacao === 'saida' ? 'saída' : 'entrada';
 
     readonly formulario = this.builder.nonNullable.group({
-        idEstabelecimento: this.builder.control<number | null>(null, [Validators.required, Validators.min(1), Validators.pattern(/^[0-9]+$/)]),
-        idProduto: this.builder.control<number | null>(null, [Validators.required, Validators.min(1), Validators.pattern(/^[0-9]+$/)]),
+        idEstabelecimento: this.builder.control<string | null>(null, [Validators.required, controle => identificadorValido(controle.value) ? null : {idInvalido: true}]),
+        idProduto: this.builder.control<string | null>(null, [Validators.required, controle => identificadorValido(controle.value) ? null : {idInvalido: true}]),
         quantidade: ['', [Validators.required, Validators.pattern(/^[0-9]{1,13}(\.[0-9]{1,6})?$/), Validators.pattern(/.*[1-9].*/)]],
         referenciaOrigem: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(160)]]
     });
@@ -48,7 +49,7 @@ export class EntradaEstoqueComponent {
     confirmacao: EntradaEstoqueConfirmada | null = null;
     erro: string | null = null;
 
-    get parametrosConsultaSaldo(): { idOrganizacao: number; idEstabelecimento: number; idProduto: number } | null {
+    get parametrosConsultaSaldo(): { idOrganizacao: string; idEstabelecimento: string; idProduto: string } | null {
         const idOrganizacao = this.idOrganizacao;
         const entrada = this.confirmacao;
         if (idOrganizacao === null || entrada === null) { return null; }

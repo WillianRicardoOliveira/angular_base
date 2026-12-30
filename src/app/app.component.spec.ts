@@ -1,4 +1,6 @@
 import {TestBed, waitForAsync} from '@angular/core/testing';
+import {By} from '@angular/platform-browser';
+import {PRIMARY_OUTLET, RouterOutlet} from '@angular/router';
 import {RouterTestingModule} from '@angular/router/testing';
 import {AppComponent} from './app.component';
 
@@ -18,18 +20,16 @@ describe('AppComponent', () => {
         expect(app).toBeTruthy();
     });
 
-    it(`should have as title 'adminlte'`, () => {
-        const fixture = TestBed.createComponent(AppComponent);
-        const app = fixture.debugElement.componentInstance;
-        expect(app.title).toEqual('adminlte');
-    });
-
-    it('should render title in a h1 tag', () => {
+    it('deve usar a rota principal para exibir as páginas', () => {
         const fixture = TestBed.createComponent(AppComponent);
         fixture.detectChanges();
-        const compiled = fixture.debugElement.nativeElement;
-        expect(compiled.querySelector('h1').textContent).toContain(
-            'Welcome to adminlte!'
-        );
+        const outlet = fixture.debugElement.query(By.directive(RouterOutlet));
+        expect(outlet.injector.get(RouterOutlet).name).toBe(PRIMARY_OUTLET);
+    });
+
+    it('deve renderizar um único router-outlet', () => {
+        const fixture = TestBed.createComponent(AppComponent);
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelectorAll('router-outlet').length).toBe(1);
     });
 });

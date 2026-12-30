@@ -1,15 +1,15 @@
 export interface ProdutoEntrada {
     nome: string;
     descricao: string | null;
-    unidadeMedida: number;
+    unidadeMedida: string;
 }
 
 export interface ProdutoAtualizacao extends ProdutoEntrada {
-    id: number;
+    id: string;
 }
 
 export interface ProdutoLista {
-    id: number;
+    id: string;
     codigo: string;
     nome: string;
     descricao: string | null;
@@ -18,22 +18,22 @@ export interface ProdutoLista {
 
 export interface ProdutoDetalhe extends ProdutoLista {
     estocavel: boolean;
-    unidadeMedida: number;
+    unidadeMedida: string;
     codigoUnidadeMedida: string;
     descricaoUnidadeMedida: string;
     auditoria?: {
         criadoEm?: string;
-        criadoPor?: number;
+        criadoPor?: string;
         atualizadoEm?: string;
-        atualizadoPor?: number;
+        atualizadoPor?: string;
         removidoEm?: string;
-        removidoPor?: number;
+        removidoPor?: string;
     };
 }
 
 /** Unidade disponível para associação no contexto da organização atual. */
 export interface UnidadeMedida {
-    id: number;
+    id: string;
     codigo: string;
     descricao: string;
 }

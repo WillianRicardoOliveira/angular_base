@@ -1,4 +1,4 @@
 export interface OrganizacaoDisponivel {
-    id: number;
+    id: string;
     nome: string;
 }

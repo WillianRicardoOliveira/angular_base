@@ -188,7 +188,7 @@ describe('EmpresaComponent', () => {
             new BehaviorSubject<
                 OrganizacaoDisponivel | null
             >({
-                id: 1,
+                id: '1',
                 nome:
                     'Organizacao 1'
             });
@@ -657,7 +657,7 @@ describe('EmpresaComponent', () => {
 
             const formulario =
                 component.campos({
-                    id: 1,
+                    id: '1',
                     idEmpresaControladora:
                         null,
                     empresaControladora:
@@ -683,7 +683,7 @@ describe('EmpresaComponent', () => {
             expect(
                 formulario.getRawValue()
             ).toEqual({
-                id: 1,
+                id: '1',
                 idEmpresaControladora:
                     null,
                 nome:
@@ -717,7 +717,7 @@ describe('EmpresaComponent', () => {
                 component.campos();
 
             component.selecionarEmpresaControladora({
-                id: 2,
+                id: '2',
                 idEmpresaControladora:
                     null,
                 empresaControladora:
@@ -744,7 +744,7 @@ describe('EmpresaComponent', () => {
                 component.formulario
                     .get('idEmpresaControladora')
                     ?.value
-            ).toBe(2);
+            ).toBe('2');
         }
     );
 
@@ -759,7 +759,7 @@ describe('EmpresaComponent', () => {
 
             expect(
                 component.exibirEmpresaControladora({
-                    id: 2,
+                    id: '2',
                     idEmpresaControladora:
                         null,
                     empresaControladora:
@@ -805,7 +805,7 @@ describe('EmpresaComponent', () => {
                     of({
                         content: [
                             {
-                                id: 1,
+                                id: '1',
                                 idEmpresaControladora:
                                     null,
                                 empresaControladora:
@@ -828,7 +828,7 @@ describe('EmpresaComponent', () => {
                                     'ATIVO'
                             },
                             {
-                                id: 2,
+                                id: '2',
                                 idEmpresaControladora:
                                     null,
                                 empresaControladora:
@@ -861,7 +861,7 @@ describe('EmpresaComponent', () => {
             ]);
 
             component.campos({
-                id: 1,
+                id: '1',
                 idEmpresaControladora:
                     null,
                 empresaControladora:
@@ -888,7 +888,7 @@ describe('EmpresaComponent', () => {
                 component.empresasControladoras
                     .map((empresa) => empresa.id)
             ).toEqual([
-                2
+                '2'
             ]);
         }
     );
@@ -910,7 +910,8 @@ describe('EmpresaComponent', () => {
                 undefined,
                 undefined,
                 undefined,
-                NaN
+                undefined,
+                3
             );
 
             expect(component.isLista)
@@ -1176,7 +1177,7 @@ describe('EmpresaComponent', () => {
 
             component.formulario =
                 component.campos({
-                    id: 1,
+                    id: '1',
                     idEmpresaControladora:
                         null,
                     empresaControladora:
@@ -1311,13 +1312,13 @@ describe('EmpresaComponent', () => {
                 .calls
                 .reset();
 
-            component.botaoExcluir(1);
+            component.botaoExcluir('1');
 
             expect(
                 baseService.inativar
             ).toHaveBeenCalledOnceWith(
                 'configuracao/empresa',
-                1
+                '1'
             );
 
             expect(
@@ -1357,7 +1358,7 @@ describe('EmpresaComponent', () => {
                 .calls
                 .reset();
 
-            component.botaoExcluir(1);
+            component.botaoExcluir('1');
 
             expect(
                 configuracaoInicialService
@@ -1389,7 +1390,7 @@ describe('EmpresaComponent', () => {
 
             component.lista = [
                 {
-                    id: 1,
+                    id: '1',
                     nome:
                         'Empresa Exemplo',
                     razaoSocial:
@@ -1450,7 +1451,7 @@ describe('EmpresaComponent', () => {
 
             component.lista = [
                 {
-                    id: 1,
+                    id: '1',
                     nome:
                         'Empresa Exemplo',
                     razaoSocial:
@@ -1484,7 +1485,7 @@ describe('EmpresaComponent', () => {
             );
 
             organizacaoProntaSubject.next({
-                id: 2,
+                id: '2',
                 nome:
                     'Organizacao 2'
             });
@@ -1535,7 +1536,7 @@ describe('EmpresaComponent', () => {
             );
 
             organizacaoProntaSubject.next({
-                id: 2,
+                id: '2',
                 nome:
                     'Organizacao 2'
             });
@@ -1575,7 +1576,7 @@ describe('EmpresaComponent', () => {
             );
 
             organizacaoProntaSubject.next({
-                id: 2,
+                id: '2',
                 nome:
                     'Organizacao 2'
             });
@@ -1619,7 +1620,7 @@ describe('EmpresaComponent', () => {
             permissoes.clear();
 
             organizacaoProntaSubject.next({
-                id: 2,
+                id: '2',
                 nome:
                     'Organizacao 2'
             });
@@ -1649,7 +1650,7 @@ describe('EmpresaComponent', () => {
                 .and
                 .returnValue(
                     of({
-                        id: 1,
+                        id: '1',
                         idEmpresaControladora:
                             null,
                         empresaControladora:
@@ -1680,13 +1681,13 @@ describe('EmpresaComponent', () => {
                     .EmpresaDetalhar
             ]);
 
-            component.botaoVisualizar(1);
+            component.botaoVisualizar('1');
 
             expect(
                 baseService.detalhar
             ).toHaveBeenCalledOnceWith(
                 'configuracao/empresa',
-                1
+                '1'
             );
 
             expect(component.isVisualizacao)
@@ -1720,7 +1721,7 @@ describe('EmpresaComponent', () => {
 
             component.formulario =
                 component.campos({
-                    id: 1,
+                    id: '1',
                     idEmpresaControladora:
                         null,
                     empresaControladora:

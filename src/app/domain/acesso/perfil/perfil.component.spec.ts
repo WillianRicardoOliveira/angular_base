@@ -126,7 +126,7 @@ describe('PerfilComponent', () => {
             new BehaviorSubject<
                 OrganizacaoDisponivel | null
             >({
-                id: 1,
+                id: '1',
                 nome:
                     'Organização 1'
             });
@@ -322,7 +322,7 @@ describe('PerfilComponent', () => {
 
             const formulario =
                 component.campos({
-                    id: 10,
+                    id: '10',
                     nome:
                         'Administrador',
                     descricao:
@@ -334,7 +334,7 @@ describe('PerfilComponent', () => {
             expect(
                 formulario.getRawValue()
             ).toEqual({
-                id: 10,
+                id: '10',
                 nome:
                     'Administrador',
                 descricao:
@@ -360,7 +360,8 @@ describe('PerfilComponent', () => {
                 undefined,
                 undefined,
                 undefined,
-                NaN
+                undefined,
+                3
             );
         }
     );
@@ -376,7 +377,7 @@ describe('PerfilComponent', () => {
 
             component.formulario =
                 component.campos({
-                    id: 10,
+                    id: '10',
                     nome:
                         'Administrador',
                     descricao:
@@ -387,7 +388,7 @@ describe('PerfilComponent', () => {
 
             component.lista = [
                 {
-                    id: 10,
+                    id: '10',
                     nome:
                         'Administrador',
                     descricao:
@@ -419,7 +420,7 @@ describe('PerfilComponent', () => {
             ).toBe(0);
 
             organizacaoProntaSubject.next({
-                id: 2,
+                id: '2',
                 nome:
                     'Organização 2'
             });
@@ -452,7 +453,8 @@ describe('PerfilComponent', () => {
                 undefined,
                 undefined,
                 undefined,
-                NaN
+                undefined,
+                3
             );
         }
     );
@@ -468,7 +470,7 @@ describe('PerfilComponent', () => {
 
             component.formulario =
                 component.campos({
-                    id: 10,
+                    id: '10',
                     nome:
                         'Administrador',
                     descricao:
@@ -479,7 +481,7 @@ describe('PerfilComponent', () => {
 
             component.lista = [
                 {
-                    id: 10,
+                    id: '10',
                     nome:
                         'Administrador',
                     descricao:
@@ -533,7 +535,7 @@ describe('PerfilComponent', () => {
                 .and
                 .returnValue(
                     of({
-                        id: 10,
+                        id: '10',
                         nome:
                             'Administrador',
                         descricao:
@@ -543,13 +545,13 @@ describe('PerfilComponent', () => {
                     }) as never
                 );
 
-            component.botaoVisualizar(10);
+            component.botaoVisualizar('10');
 
             expect(
                 baseServiceMock.detalhar
             ).toHaveBeenCalledOnceWith(
                 'perfil',
-                10
+                '10'
             );
 
             expect(
@@ -572,7 +574,7 @@ describe('PerfilComponent', () => {
                 component.formulario
                     .getRawValue()
             ).toEqual({
-                id: 10,
+                id: '10',
                 nome:
                     'Administrador',
                 descricao:
@@ -607,7 +609,7 @@ describe('PerfilComponent', () => {
 
             component.formulario =
                 component.campos({
-                    id: 10,
+                    id: '10',
                     nome:
                         'Administrador',
                     descricao: '',
@@ -729,13 +731,13 @@ describe('PerfilComponent', () => {
                             .PerfilPermissaoListar
                 );
 
-            component.botaoPermissoes(10);
+            component.botaoPermissoes('10');
 
             expect(
                 routerMock.navigate
             ).toHaveBeenCalledOnceWith([
                 '/acesso/perfis',
-                10,
+                '10',
                 'permissoes'
             ]);
         }
@@ -745,7 +747,7 @@ describe('PerfilComponent', () => {
         'não deve abrir as permissões do perfil quando não autorizado',
         () => {
 
-            component.botaoPermissoes(10);
+            component.botaoPermissoes('10');
 
             expect(
                 routerMock.navigate

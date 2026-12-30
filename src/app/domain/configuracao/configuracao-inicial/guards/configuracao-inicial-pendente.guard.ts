@@ -22,6 +22,16 @@ import {
     ConfiguracaoInicialService
 } from '@/domain/configuracao/configuracao-inicial/services/configuracao-inicial.service';
 
+import {ChavePermissao} from '@/core/autorizacao/models/chave-permissao';
+import {AutorizacaoService} from '@/core/autorizacao/services/autorizacao.service';
+
+export function destinoAposConfiguracao(autorizacao: AutorizacaoService): string {
+    return autorizacao.possuiAlgumaPermissao([
+        ChavePermissao.EmpresaCriar,
+        ChavePermissao.EmpresaListar
+    ]) ? '/configuracao/empresas' : '/';
+}
+
 export const ConfiguracaoInicialPendenteGuard =
     (): Observable<boolean | UrlTree> => {
 
@@ -35,6 +45,7 @@ export const ConfiguracaoInicialPendenteGuard =
                 ContextoOrganizacaoService
             );
 
+        const autorizacao = inject(AutorizacaoService);
         const router =
             inject(
                 Router
@@ -44,8 +55,9 @@ export const ConfiguracaoInicialPendenteGuard =
             .consultar()
             .pipe(
                 map((estado) => {
-                    contextoOrganizacaoService
-                        .confirmarOrganizacaoPronta();
+                    if (!contextoOrganizacaoService.estaTrocandoOrganizacao()) {
+                        contextoOrganizacaoService.confirmarOrganizacaoPronta();
+                    }
 
                     if (
                         estado.proximaEtapa !==
@@ -55,7 +67,7 @@ export const ConfiguracaoInicialPendenteGuard =
                     }
 
                     return router.createUrlTree([
-                        '/configuracao/empresas'
+                        destinoAposConfiguracao(autorizacao)
                     ]);
                 }),
                 catchError(

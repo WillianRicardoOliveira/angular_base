@@ -1,5 +1,6 @@
+import {identificadorValido} from '@/core/identificador';
 export interface ConviteOnboarding {
-    readonly operacao: number;
+    readonly operacao: string;
     readonly subdominio: string;
     readonly token: string;
 }
@@ -29,12 +30,11 @@ export function capturarConviteOnboarding(janela: Window): void {
         ['fluxo', 'operacao', 'subdominio', 'token'].some(campo => parametros.getAll(campo).length !== 1)) {
         return;
     }
-    const operacaoBruta = parametros.get('operacao') ?? '';
+    const operacao = parametros.get('operacao') ?? '';
     const subdominio = parametros.get('subdominio') ?? '';
     const token = parametros.get('token') ?? '';
-    const operacao = Number(operacaoBruta);
-    if (parametros.get('fluxo') !== 'onboarding' || !/^[1-9][0-9]{0,15}$/.test(operacaoBruta) ||
-        !Number.isSafeInteger(operacao) || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(subdominio) ||
+    if (parametros.get('fluxo') !== 'onboarding' || !identificadorValido(operacao) ||
+        !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(subdominio) ||
         subdominio.startsWith('xn--') || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
         return;
     }

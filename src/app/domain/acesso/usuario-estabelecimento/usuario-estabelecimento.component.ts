@@ -1,3 +1,4 @@
+import {identificadorValido} from '@/core/identificador';
 import {
     Component,
     DestroyRef,
@@ -128,11 +129,11 @@ export class UsuarioEstabelecimentoComponent
             DestroyRef
         );
 
-    idUsuario = 0;
+    idUsuario = '';
 
-    idUsuarioEmpresa = 0;
+    idUsuarioEmpresa = '';
 
-    idEmpresa = 0;
+    idEmpresa = '';
 
     pagina =
         'Estabelecimentos do usuario';
@@ -209,30 +210,14 @@ export class UsuarioEstabelecimentoComponent
 
     ngOnInit(): void {
         this.idUsuario =
-            Number(
-                this.route.snapshot
-                    .paramMap
-                    .get('idUsuario')
-            );
+            this.route.snapshot.paramMap.get('idUsuario') ?? '';
 
         this.idUsuarioEmpresa =
-            Number(
-                this.route.snapshot
-                    .paramMap
-                    .get(
-                        'idUsuarioEmpresa'
-                    )
-            );
+            this.route.snapshot.paramMap.get('idUsuarioEmpresa') ?? '';
 
         if (
-            !Number.isInteger(
-                this.idUsuario
-            ) ||
-            this.idUsuario <= 0 ||
-            !Number.isInteger(
-                this.idUsuarioEmpresa
-            ) ||
-            this.idUsuarioEmpresa <= 0
+            !identificadorValido(this.idUsuario) ||
+            !identificadorValido(this.idUsuarioEmpresa)
         ) {
             void this.router.navigate([
                 '/acesso/usuarios'
@@ -330,7 +315,7 @@ export class UsuarioEstabelecimentoComponent
     }
 
     botaoVisualizar(
-        id: number
+        id: string
     ): void {
         if (!this.podeDetalhar) {
             return;
@@ -429,7 +414,7 @@ export class UsuarioEstabelecimentoComponent
     }
 
     botaoExcluir(
-        id: number
+        id: string
     ): void {
         if (!this.podeExcluir) {
             return;
@@ -626,10 +611,7 @@ export class UsuarioEstabelecimentoComponent
         filtro: string
     ): void {
         if (
-            !Number.isInteger(
-                this.idEmpresa
-            ) ||
-            this.idEmpresa <= 0
+            !identificadorValido(this.idEmpresa)
         ) {
             this.estabelecimentos = [];
 
@@ -685,7 +667,7 @@ export class UsuarioEstabelecimentoComponent
         this.totalRegistros = 0;
         this.paginaAtual = 0;
         this.tamanhoPagina = 10;
-        this.idEmpresa = 0;
+        this.idEmpresa = '';
         this.usuarioNome = '';
         this.empresaNome = '';
     }

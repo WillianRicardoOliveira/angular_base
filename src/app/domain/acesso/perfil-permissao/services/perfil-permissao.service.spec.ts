@@ -60,8 +60,8 @@ describe('PerfilPermissaoService', () => {
             const resposta = {
                 content: [
                     {
-                        id: 5,
-                        idPermissao: 10,
+                        id: '5',
+                        idPermissao: '10',
                         permissao:
                             'Listar usuários',
                         chave:
@@ -75,7 +75,7 @@ describe('PerfilPermissaoService', () => {
 
             service
                 .listarPorPerfil(
-                    3,
+                    '3',
                     0,
                     20
                 )
@@ -115,15 +115,15 @@ describe('PerfilPermissaoService', () => {
         'deve cadastrar um vínculo entre perfil e permissão',
         () => {
             const dados = {
-                idPerfil: 3,
-                idPermissao: 10
+                idPerfil: '3',
+                idPermissao: '10'
             };
 
             const resposta = {
-                id: 5,
-                idPerfil: 3,
+                id: '5',
+                idPerfil: '3',
                 perfil: 'Administrador',
-                idPermissao: 10,
+                idPermissao: '10',
                 permissao:
                     'Listar usuários',
                 chave:
@@ -162,7 +162,7 @@ describe('PerfilPermissaoService', () => {
         'deve excluir um vínculo pelo identificador',
         () => {
             service
-                .excluir(5)
+                .excluir('5')
                 .subscribe((resultado) => {
                     expect(
                         resultado
@@ -187,10 +187,10 @@ describe('PerfilPermissaoService', () => {
         'deve detalhar um vínculo pelo identificador',
         () => {
             const resposta = {
-                id: 5,
-                idPerfil: 3,
+                id: '5',
+                idPerfil: '3',
                 perfil: 'Administrador',
-                idPermissao: 10,
+                idPermissao: '10',
                 permissao:
                     'Listar usuários',
                 chave:
@@ -200,7 +200,7 @@ describe('PerfilPermissaoService', () => {
             };
 
             service
-                .detalhar(5)
+                .detalhar('5')
                 .subscribe((resultado) => {
                     expect(
                         resultado

@@ -61,7 +61,7 @@ describe('EmpresaService', () => {
             const resposta = {
                 content: [
                     {
-                        id: 1,
+                        id: '1',
                         nome: 'Agrihold Management Corp',
                         razaoSocial:
                             'Agrihold Management Corp',

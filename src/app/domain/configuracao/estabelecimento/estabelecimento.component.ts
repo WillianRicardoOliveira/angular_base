@@ -338,7 +338,7 @@ export class EstabelecimentoComponent
     }
 
     botaoEditar(
-        id: number
+        id: string
     ): void {
         if (!this.podeEditar) {
             return;
@@ -351,7 +351,7 @@ export class EstabelecimentoComponent
     }
 
     botaoVisualizar(
-        id: number
+        id: string
     ): void {
         if (!this.podeDetalhar) {
             return;
@@ -441,7 +441,7 @@ export class EstabelecimentoComponent
     }
 
     botaoExcluir(
-        id: number
+        id: string
     ): void {
         if (!this.podeExcluir) {
             return;
@@ -574,7 +574,7 @@ export class EstabelecimentoComponent
     }
 
     private montarDadosFormulario(): {
-        idEmpresa: number;
+        idEmpresa: string;
         nome: string;
         tipo: TipoEstabelecimento;
         pais: string;
@@ -750,7 +750,7 @@ export class EstabelecimentoComponent
     }
 
     private carregarFormulario(
-        id: number,
+        id: string,
         visualizacao: boolean
     ): void {
         this.service
@@ -834,6 +834,10 @@ export class EstabelecimentoComponent
                 formulario,
                 paisInicial
             );
+        }
+
+        if (this.isVisualizacao) {
+            return;
         }
 
         paisControl
@@ -927,8 +931,16 @@ export class EstabelecimentoComponent
         tiposDocumentoFiscal:
             TipoDocumentoFiscalOpcao[]
     ): void {
+        if (formulario.disabled && formulario !== this.formulario) {
+            return;
+        }
+
         this.tiposDocumentoFiscal =
             tiposDocumentoFiscal;
+
+        if (this.isVisualizacao || formulario.disabled) {
+            return;
+        }
 
         const tipoDocumentoFiscalControl =
             formulario.get(

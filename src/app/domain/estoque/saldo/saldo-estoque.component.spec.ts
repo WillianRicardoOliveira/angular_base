@@ -16,27 +16,27 @@ describe('SaldoEstoqueComponent', () => {
     let service: jasmine.SpyObj<ConsultaEstoqueService>;
     let entradas: jasmine.SpyObj<EntradaEstoqueService>;
     let autorizacao: jasmine.SpyObj<AutorizacaoService>;
-    let organizacao: BehaviorSubject<{ id: number }>;
+    let organizacao: BehaviorSubject<{ id: string }>;
     let rota: { snapshot: { queryParamMap: ParamMap } };
 
-    const selecao = { idEstabelecimento: 1, idProduto: 2 };
+    const selecao = { idEstabelecimento: '1', idProduto: '2' };
     const saldo: SaldoEstoque = {
         ...selecao,
-        idUnidadeMedida: 3,
+        idUnidadeMedida: '3',
         codigoUnidadeMedida: 'KG',
         saldoFisico: '1234567890123.123456'
     };
 
     const historico: PaginaMovimentosEstoque = {
         content: [{
-            id: 4,
+            id: '4',
             tipo: 'ESTORNO',
             entradaEstornada: false,
             quantidade: '1.250000',
-            idUnidadeMedida: 3,
-            idUsuario: 5,
+            idUnidadeMedida: '3',
+            idUsuario: '5',
             referenciaOrigem: null,
-            idMovimentoOriginal: 6,
+            idMovimentoOriginal: '6',
             motivoEstorno: 'Recebimento cancelado',
             registradoEm: '2026-12-11T10:00:00'
         }],
@@ -46,7 +46,7 @@ describe('SaldoEstoqueComponent', () => {
     };
 
     beforeEach(() => {
-        organizacao = new BehaviorSubject({ id: 10 });
+        organizacao = new BehaviorSubject({ id: '10' });
         rota = { snapshot: { queryParamMap: convertToParamMap({}) } };
         service = jasmine.createSpyObj<ConsultaEstoqueService>(
             'ConsultaEstoqueService', ['listarEstabelecimentos', 'pesquisarProdutos', 'consultarSaldo', 'consultarHistorico']
@@ -148,7 +148,7 @@ describe('SaldoEstoqueComponent', () => {
     it('limpa a seleção, o saldo e o histórico ao trocar de página de produtos', () => {
         service.pesquisarProdutos.and.returnValues(
             of({ content: [{ id: selecao.idProduto, codigo: '002', nome: 'Motor', codigoUnidadeMedida: 'UN' }], totalElements: 2, page: 0, size: 1 }),
-            of({ content: [{ id: 9, codigo: '009', nome: 'Correia', codigoUnidadeMedida: 'M' }], totalElements: 2, page: 1, size: 1 })
+            of({ content: [{ id: '9', codigo: '009', nome: 'Correia', codigoUnidadeMedida: 'M' }], totalElements: 2, page: 1, size: 1 })
         );
         service.consultarSaldo.and.returnValue(of(saldo));
         service.consultarHistorico.and.returnValue(of(historico));
@@ -171,7 +171,7 @@ describe('SaldoEstoqueComponent', () => {
 
     it('mantém a referência aplicada ao paginar e limpa o filtro ao trocar de produto', () => {
         const { idEstabelecimento, idProduto } = selecao;
-        const outroProduto = 9;
+        const outroProduto = '9';
         service.consultarHistorico.and.returnValue(of(historico));
 
         component.filtroReferencia.setValue('  NF 123  ');
@@ -214,13 +214,13 @@ describe('SaldoEstoqueComponent', () => {
         component.filtrarHistorico();
         component.filtroDataFinal.setValue('2026-12-12');
         component.carregarHistorico(1);
-        component.formulario.controls.idProduto.setValue(9);
+        component.formulario.controls.idProduto.setValue('9');
         component.carregarHistorico(0);
 
         expect(service.consultarHistorico.calls.allArgs()).toEqual([
             [idEstabelecimento, idProduto, 0, undefined, 'NF 123', '2026-12-01', '2026-12-11'],
             [idEstabelecimento, idProduto, 1, undefined, 'NF 123', '2026-12-01', '2026-12-11'],
-            [idEstabelecimento, 9, 0]
+            [idEstabelecimento, '9', 0]
         ]);
         expect(component.filtroDataInicial.value).toBe('');
         expect(component.filtroDataFinal.value).toBe('');
@@ -266,7 +266,7 @@ describe('SaldoEstoqueComponent', () => {
 
     it('exige permissão e motivo, preserva a chave no reenvio e atualiza a consulta', () => {
         const entrada: MovimentoEstoque = {
-            ...historico.content[0], id: 6, tipo: 'ENTRADA',
+            ...historico.content[0], id: '6', tipo: 'ENTRADA',
             idMovimentoOriginal: null, motivoEstorno: null, referenciaOrigem: 'Documento 3'
         };
         service.consultarSaldo.and.returnValue(of(saldo));
@@ -275,7 +275,7 @@ describe('SaldoEstoqueComponent', () => {
             throwError(() => new HttpErrorResponse({ status: 403 })),
             throwError(() => new HttpErrorResponse({ status: 0 })),
             of({
-                ...selecao, id: 4, idMovimentoOriginal: entrada.id, idUnidadeMedida: 3,
+                ...selecao, id: '4', idMovimentoOriginal: entrada.id, idUnidadeMedida: '3',
                 quantidade: '1.250000', motivoEstorno: 'Ajuste de lançamento', registradoEm: '2026-12-11T10:00:00'
             })
         );
@@ -313,7 +313,7 @@ describe('SaldoEstoqueComponent', () => {
 
     it('bloqueia a troca de seleção durante o estorno e libera os controles após a resposta', () => {
         const entrada: MovimentoEstoque = {
-            ...historico.content[0], id: 6, tipo: 'ENTRADA',
+            ...historico.content[0], id: '6', tipo: 'ENTRADA',
             idMovimentoOriginal: null, motivoEstorno: null, referenciaOrigem: 'Documento 3'
         };
         const resposta = new Subject<EstornoEstoqueConfirmado>();
@@ -325,7 +325,9 @@ describe('SaldoEstoqueComponent', () => {
         component.consultar();
         component.iniciarEstorno(entrada.id);
         component.motivoEstorno.setValue('Ajuste de lançamento');
+        fixture.detectChanges();
         component.confirmarEstorno();
+        fixture.changeDetectorRef.markForCheck();
         fixture.detectChanges();
 
         const tela: HTMLElement = fixture.nativeElement;
@@ -337,6 +339,7 @@ describe('SaldoEstoqueComponent', () => {
         expect(consultar?.disabled).toBeTrue();
 
         resposta.error(new HttpErrorResponse({ status: 403 }));
+        fixture.changeDetectorRef.markForCheck();
         fixture.detectChanges();
 
         expect(estabelecimento?.disabled).toBeFalse();
@@ -346,7 +349,7 @@ describe('SaldoEstoqueComponent', () => {
 
     it('exibe a entrada como já estornada quando o estorno está fora da página', () => {
         const entrada: MovimentoEstoque = {
-            ...historico.content[0], id: 6, tipo: 'ENTRADA', entradaEstornada: true,
+            ...historico.content[0], id: '6', tipo: 'ENTRADA', entradaEstornada: true,
             idMovimentoOriginal: null, motivoEstorno: null, referenciaOrigem: 'Documento 3'
         };
         autorizacao.possuiPermissao.and.callFake(chave => chave === ChavePermissao.EstoqueEntradaEstornar);
@@ -373,7 +376,7 @@ describe('SaldoEstoqueComponent', () => {
         component.consultar();
         expect(component.carregandoSaldo).toBeTrue();
 
-        organizacao.next({ id: 20 });
+        organizacao.next({ id: '20' });
         respostaAnterior.next(saldo);
         respostaAnterior.complete();
         historicoAnterior.next(historico);

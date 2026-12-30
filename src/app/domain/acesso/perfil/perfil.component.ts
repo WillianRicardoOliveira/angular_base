@@ -149,7 +149,7 @@ export class PerfilComponent extends Base {
     }
 
     botaoPermissoes(
-        id: number
+        id: string
     ): void {
         if (!this.podeGerenciarPermissoes) {
             return;

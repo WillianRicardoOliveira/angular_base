@@ -52,7 +52,7 @@ import {
 } from './menu-sidebar.component';
 
 interface OrganizacaoTeste {
-    id: number;
+    id: string;
     nome: string;
 }
 
@@ -168,7 +168,7 @@ describe('MenuSidebarComponent', () => {
                 new BehaviorSubject<
                     OrganizacaoTeste | null
                 >({
-                    id: 1,
+                    id: '1',
                     nome:
                         'Organização Principal'
                 });
@@ -412,7 +412,7 @@ describe('MenuSidebarComponent', () => {
         () => {
 
             configuracaoSubject.next({
-                idOrganizacao: 1,
+                idOrganizacao: '1',
                 carregando: true,
                 erro: false,
                 estado: null
@@ -440,7 +440,7 @@ describe('MenuSidebarComponent', () => {
             autorizarTodasAsPermissoes();
 
             configuracaoSubject.next({
-                idOrganizacao: 1,
+                idOrganizacao: '1',
                 carregando: false,
                 erro: true,
                 estado: null
@@ -697,7 +697,7 @@ describe('MenuSidebarComponent', () => {
                 estadoPendente;
 
             organizacaoProntaSubject.next({
-                id: 2,
+                id: '2',
                 nome:
                     'Segunda Organização'
             });
@@ -721,7 +721,7 @@ describe('MenuSidebarComponent', () => {
                 configuracaoSubject
                     .value
                     .idOrganizacao
-            ).toBe(2);
+            ).toBe('2');
         }
     );
 
@@ -740,7 +740,7 @@ describe('MenuSidebarComponent', () => {
                 .reset();
 
             organizacaoProntaSubject.next({
-                id: 1,
+                id: '1',
                 nome:
                     'Organização Principal Atualizada'
             });
@@ -1076,7 +1076,7 @@ describe('MenuSidebarComponent', () => {
     function publicarConfiguracao(
         estado:
             EstadoConfiguracaoInicial,
-        idOrganizacao = 1
+        idOrganizacao = '1'
     ): void {
 
         configuracaoSubject.next({

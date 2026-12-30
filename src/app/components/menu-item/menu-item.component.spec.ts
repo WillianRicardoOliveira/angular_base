@@ -11,6 +11,8 @@ import {
     TestBed
 } from '@angular/core/testing';
 
+import { Router } from '@angular/router';
+
 import {
     RouterTestingModule
 } from '@angular/router/testing';
@@ -55,10 +57,15 @@ describe('MenuItemComponent', () => {
         component =
             fixture.componentInstance;
 
-        fixture.detectChanges();
+        component.menuItem = {
+            name: 'Usuários',
+            iconClasses: 'fas fa-users',
+            path: ['/acesso/usuarios']
+        };
     });
 
     it('deve ser criado', () => {
+        fixture.detectChanges();
         expect(component).toBeTruthy();
     });
 
@@ -82,7 +89,8 @@ describe('MenuItemComponent', () => {
                 ]
             };
 
-            component.isExpandable = true;
+            spyOnProperty(TestBed.inject(Router), 'url', 'get')
+                .and.returnValue('/acesso/usuarios');
             component.selecionado = true;
             component.painelAberto = false;
 
@@ -108,7 +116,7 @@ describe('MenuItemComponent', () => {
                 )
             ).toBe('false');
 
-            component.painelAberto = true;
+            fixture.componentRef.setInput('painelAberto', true);
 
             fixture.detectChanges();
 

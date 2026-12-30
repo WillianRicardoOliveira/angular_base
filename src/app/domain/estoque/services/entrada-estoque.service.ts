@@ -4,18 +4,18 @@ import { Observable } from 'rxjs';
 import { environment } from 'environments/environment';
 
 export interface DadosEntradaEstoque {
-    idEstabelecimento: number;
-    idProduto: number;
+    idEstabelecimento: string;
+    idProduto: string;
     quantidade: string;
     chaveIdempotencia: string;
     referenciaOrigem: string;
 }
 
 export interface EntradaEstoqueConfirmada {
-    id: number;
-    idEstabelecimento: number;
-    idProduto: number;
-    idUnidadeMedida: number;
+    id: string;
+    idEstabelecimento: string;
+    idProduto: string;
+    idUnidadeMedida: string;
     quantidade: string;
     referenciaOrigem: string;
     registradoEm: string;
@@ -27,23 +27,23 @@ export interface DadosEstornoEstoque {
 }
 
 export interface EstornoEstoqueConfirmado {
-    id: number;
-    idMovimentoOriginal: number;
-    idEstabelecimento: number;
-    idProduto: number;
-    idUnidadeMedida: number;
+    id: string;
+    idMovimentoOriginal: string;
+    idEstabelecimento: string;
+    idProduto: string;
+    idUnidadeMedida: string;
     quantidade: string;
     motivoEstorno: string;
     registradoEm: string;
 }
 
 export interface EstabelecimentoParaEntrada {
-    id: number;
+    id: string;
     nome: string;
 }
 
 export interface ProdutoParaEntrada {
-    id: number;
+    id: string;
     codigo: string;
     nome: string;
     codigoUnidadeMedida: string;
@@ -71,7 +71,7 @@ export class EntradaEstoqueService {
     }
 
     pesquisarProdutos(
-        idEstabelecimento: number, filtro = '', page = 0, size = 20, operacao: OperacaoEstoque = 'entrada'
+        idEstabelecimento: string, filtro = '', page = 0, size = 20, operacao: OperacaoEstoque = 'entrada'
     ): Observable<PaginaProdutosParaEntrada> {
         const params = new HttpParams()
             .set('idEstabelecimento', idEstabelecimento)
@@ -82,7 +82,7 @@ export class EntradaEstoqueService {
         return this.http.get<PaginaProdutosParaEntrada>(`${api}/produtos`, { params });
     }
 
-    estornar(idEntrada: number, dados: DadosEstornoEstoque): Observable<EstornoEstoqueConfirmado> {
+    estornar(idEntrada: string, dados: DadosEstornoEstoque): Observable<EstornoEstoqueConfirmado> {
         return this.http.post<EstornoEstoqueConfirmado>(`${this.api}/${idEntrada}/estorno`, dados);
     }
 

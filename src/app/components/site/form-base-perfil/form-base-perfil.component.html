@@ -101,8 +101,8 @@
                     formControlName="cep"
                     placeholder="Cep"
                     (blur)="buscaDadosEndereco()">
-                    @if (cadastroForm.get('cep')?.errors?.['required']) {
-                      <mat-error>Cep é obrigatório</mat-error>
+                    @if (cadastroForm.get('endereco.cep')?.errors?.['required']) {
+                      <mat-error>CEP é obrigatório</mat-error>
                     }
                   </mat-form-field>
                   <mat-form-field appearance="outline" class="full-width">
@@ -112,6 +112,9 @@
                       formControlName="uf"
                       placeholder="UF"
                       readonly>
+                      @if (cadastroForm.get('endereco.uf')?.errors?.['required']) {
+                        <mat-error>UF não preenchida. Confira o CEP.</mat-error>
+                      }
                     </mat-form-field>
 
                   </div>
@@ -123,8 +126,8 @@
                         formControlName="logradouro"
                         placeholder="Logradouro"
                         readonly>
-                        @if (cadastroForm.get('logradouro')?.errors?.['required']) {
-                          <mat-error>Logradouro é obrigatório</mat-error>
+                        @if (cadastroForm.get('endereco.logradouro')?.errors?.['required']) {
+                          <mat-error>Logradouro não preenchido. Confira o CEP.</mat-error>
                         }
                       </mat-form-field>
                       <div class="grid-item">
@@ -132,8 +135,8 @@
                           <mat-label>Localidade</mat-label>
                           <input matInput formControlName="localidade" placeholder="Digite sua localidade"
                             readonly>
-                            @if (cadastroForm.get('localidade')?.errors) {
-                              <mat-error>Localidade é obrigatória</mat-error>
+                            @if (cadastroForm.get('endereco.localidade')?.errors?.['required']) {
+                              <mat-error>Localidade não preenchida. Confira o CEP.</mat-error>
                             }
                           </mat-form-field>
                           <mat-form-field appearance="outline" class="full-width">
@@ -142,7 +145,7 @@
                               matInput
                               formControlName="numero"
                               placeholder="Número">
-                              @if (cadastroForm.get('numero')?.errors?.['required']) {
+                              @if (cadastroForm.get('endereco.numero')?.errors?.['required']) {
                                 <mat-error>Número é obrigatório</mat-error>
                               }
                             </mat-form-field>
@@ -152,8 +155,8 @@
                               <mat-label>Bairro</mat-label>
                               <input matInput formControlName="bairro" placeholder="Digite seu bairro"
                                 readonly>
-                                @if (cadastroForm.get('localidade')?.errors) {
-                                  <mat-error>Bairro é obrigatória</mat-error>
+                                @if (cadastroForm.get('endereco.bairro')?.errors?.['required']) {
+                                  <mat-error>Bairro não preenchido. Confira o CEP.</mat-error>
                                 }
                               </mat-form-field>
                               <mat-form-field appearance="outline" class="full-width">

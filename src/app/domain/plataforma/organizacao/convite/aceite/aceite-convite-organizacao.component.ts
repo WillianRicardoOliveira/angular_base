@@ -1,3 +1,4 @@
+import {obterConvite, RetornoConvite} from '@/core/autenticacao/retorno-convite';
 import {
     Component,
     OnInit,
@@ -11,7 +12,6 @@ import {
 } from '@angular/forms';
 
 import {
-    ActivatedRoute,
     Router
 } from '@angular/router';
 
@@ -64,9 +64,6 @@ import {
 export class AceiteConviteOrganizacaoComponent
     implements OnInit {
 
-    private readonly route =
-        inject(ActivatedRoute);
-
     private readonly router =
         inject(Router);
 
@@ -88,7 +85,7 @@ export class AceiteConviteOrganizacaoComponent
     private readonly toastr =
         inject(ToastrService);
 
-    token = '';
+    token = obterConvite(this.router);
 
     convite:
         ConsultaConviteOrganizacao | null = null;
@@ -106,12 +103,6 @@ export class AceiteConviteOrganizacaoComponent
     nomeOrganizacaoAceita = '';
 
     ngOnInit(): void {
-        this.token =
-            this.route.snapshot
-                .queryParamMap
-                .get('token')
-                ?.trim() ?? '';
-
         this.formulario =
             this.builder.group({
                 senha: [
@@ -167,6 +158,7 @@ export class AceiteConviteOrganizacaoComponent
                     this.convite = convite;
                 },
                 error: () => {
+                    this.token = '';
                     this.erro =
                         'Convite invalido ou expirado.';
                 }
@@ -307,7 +299,7 @@ export class AceiteConviteOrganizacaoComponent
     }
 
     private atualizarContextoAposAceite(
-        idOrganizacao: number
+        idOrganizacao: string
     ): Observable<void> {
         const organizacaoAnterior =
             this.contextoOrganizacaoService
@@ -355,25 +347,16 @@ export class AceiteConviteOrganizacaoComponent
     }
 
     private redirecionarParaLoginComRetorno(): void {
-        this.router.navigate(
-            ['/login'],
-            {
-                queryParams: {
-                    returnUrl:
-                        this.obterUrlRetornoConvite()
-                }
-            }
-        );
-    }
-
-    private obterUrlRetornoConvite(): string {
-        return '/convites/organizacao/aceitar' +
-            `?token=${encodeURIComponent(this.token)}`;
+        this.router.navigate(['/login'], {
+            queryParams: {returnUrl: '/convites/organizacao/aceitar'},
+            info: new RetornoConvite(this.token)
+        });
     }
 
     private concluirAceite(
         nomeOrganizacao: string
     ): void {
+        this.token = '';
         this.concluido = true;
         this.convite = null;
         this.erro = '';

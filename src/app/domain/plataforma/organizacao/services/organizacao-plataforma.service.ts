@@ -25,7 +25,7 @@ export interface Pagina<T> {
 }
 
 export interface TenantResumo {
-    id: number;
+    id: string;
     subdominio: string;
     estadoCicloVida: string;
     acessoHabilitado: boolean;
@@ -38,7 +38,7 @@ export interface DadosCadastroTenant {
 
 export interface CadastroTenantConfirmado {
     estado: 'CRIADO' | 'REPETIDO';
-    tenantId: number;
+    tenantId: string;
 }
 
 export interface SalvarOrganizacaoPlataforma {
@@ -134,7 +134,7 @@ export class OrganizacaoPlataformaService {
     }
 
     detalhar(
-        id: number
+        id: string
     ): Observable<OrganizacaoPlataforma> {
         return this.http.get<OrganizacaoPlataforma>(
             `${this.api}/plataforma/organizacao/${id}`
@@ -142,7 +142,7 @@ export class OrganizacaoPlataformaService {
     }
 
     editar(
-        id: number,
+        id: string,
         dados: SalvarOrganizacaoPlataforma
     ): Observable<OrganizacaoPlataforma> {
         return this.http.put<OrganizacaoPlataforma>(
@@ -152,7 +152,7 @@ export class OrganizacaoPlataformaService {
     }
 
     inativar(
-        id: number
+        id: string
     ): Observable<OrganizacaoPlataforma> {
         return this.http.patch<OrganizacaoPlataforma>(
             `${this.api}/plataforma/organizacao/${id}/inativar`,
@@ -161,7 +161,7 @@ export class OrganizacaoPlataformaService {
     }
 
     reativar(
-        id: number
+        id: string
     ): Observable<OrganizacaoPlataforma> {
         return this.http.patch<OrganizacaoPlataforma>(
             `${this.api}/plataforma/organizacao/${id}/reativar`,
@@ -170,7 +170,7 @@ export class OrganizacaoPlataformaService {
     }
 
     remover(
-        id: number
+        id: string
     ): Observable<void> {
         return this.http.delete<void>(
             `${this.api}/plataforma/organizacao/${id}`

@@ -56,7 +56,7 @@ export class ConfiguracaoInicialService {
         > | null = null;
 
     private idOrganizacaoCarregamento:
-        number | null = null;
+        string | null = null;
 
     private versaoCarregamento = 0;
 

@@ -27,7 +27,7 @@ describe('Rota raiz', () => {
                 {provide: UsuarioAutenticadoService, useValue: {retornarOrigem: origem}},
                 {provide: AutorizacaoService, useValue: {possuiPermissao}},
                 {provide: ConfiguracaoInicialService, useValue: {consultar}},
-                {provide: ContextoOrganizacaoService, useValue: {confirmarOrganizacaoPronta}}
+                {provide: ContextoOrganizacaoService, useValue: {confirmarOrganizacaoPronta, estaTrocandoOrganizacao: () => false}}
             ]
         });
     });

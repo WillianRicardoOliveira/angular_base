@@ -20,8 +20,8 @@ import {
 } from 'environments/environment';
 
 export interface VincularPerfilPermissao {
-    idPerfil: number;
-    idPermissao: number;
+    idPerfil: string;
+    idPermissao: string;
 }
 
 export interface PaginaPerfilPermissao {
@@ -43,7 +43,7 @@ export class PerfilPermissaoService {
     ) {}
 
     listarPorPerfil(
-        idPerfil: number,
+        idPerfil: string,
         page?: number,
         size?: number
     ): Observable<PaginaPerfilPermissao> {
@@ -93,7 +93,7 @@ export class PerfilPermissaoService {
     }
 
     excluir(
-        id: number
+        id: string
     ): Observable<void> {
         return this.http
             .delete<void>(
@@ -102,7 +102,7 @@ export class PerfilPermissaoService {
     }
 
     detalhar(
-        id: number
+        id: string
     ): Observable<PerfilPermissao> {
         return this.http
             .get<PerfilPermissao>(

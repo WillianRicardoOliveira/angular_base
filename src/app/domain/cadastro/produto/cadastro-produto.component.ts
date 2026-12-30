@@ -121,7 +121,7 @@ export class CadastroProdutoComponent extends Base {
         this.carregarLista(0, this.paginacao.pageSize, undefined, filtro);
     }
 
-    override carregarFormulario(id?: number): void {
+    override carregarFormulario(id?: string): void {
         if (!this.organizacaoPronta || (id == null ? !this.podeCriar : !(this.isVisualizacao ? this.podeDetalhar : this.podeEditar))) { return; }
         this.requisicaoDetalhe?.unsubscribe();
         this.formulario = this.campos();
@@ -227,7 +227,7 @@ export class CadastroProdutoComponent extends Base {
             });
     }
 
-    override botaoExcluir(id: number): void {
+    override botaoExcluir(id: string): void {
         if (!this.organizacaoPronta || !this.podeExcluir || !this.lista.some(produto => produto.id === id)) { return; }
         this.apiProdutos.excluir(this.endPoint, id)
             .pipe(takeUntil(this.cancelarContexto), takeUntilDestroyed(this.destroyRefProdutos))

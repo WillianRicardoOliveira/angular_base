@@ -50,7 +50,7 @@ describe('BaseService', () => {
             };
 
             const resposta = {
-                id: 1,
+                id: '1',
                 ...dados
             };
 
@@ -86,7 +86,7 @@ describe('BaseService', () => {
                 const resposta = {
                     content: [
                         {
-                            id: 1,
+                            id: '1',
                             nome: 'Administrador'
                         }
                     ],
@@ -100,7 +100,7 @@ describe('BaseService', () => {
                         20,
                         'nome,asc',
                         'admin',
-                        10
+                        '10'
                     )
                     .subscribe((resultado) => {
                         expect(resultado).toEqual(
@@ -211,7 +211,7 @@ describe('BaseService', () => {
     describe('atualizar', () => {
         it('deve enviar PUT com os dados informados', () => {
             const dados = {
-                id: 1,
+                id: '1',
                 nome: 'Perfil atualizado'
             };
 
@@ -238,7 +238,7 @@ describe('BaseService', () => {
             'deve enviar DELETE com o identificador na URL',
             () => {
                 service
-                    .excluir('perfil', 15)
+                    .excluir('perfil', '15')
                     .subscribe((resultado) => {
                         expect(resultado).toBeNull();
                     });
@@ -266,12 +266,12 @@ describe('BaseService', () => {
             'deve enviar GET com o identificador na URL',
             () => {
                 const resposta = {
-                    id: 7,
+                    id: '7',
                     nome: 'Administrador'
                 };
 
                 service
-                    .detalhar('perfil', 7)
+                    .detalhar('perfil', '7')
                     .subscribe((resultado) => {
                         expect(resultado).toEqual(resposta);
                     });
@@ -311,7 +311,7 @@ describe('BaseService', () => {
 
                 resultado?.subscribe((resposta) => {
                     expect(resposta).toEqual({
-                        id: 1,
+                        id: '1',
                         nome: 'Novo perfil'
                     });
                 });
@@ -333,7 +333,7 @@ describe('BaseService', () => {
                 });
 
                 request.flush({
-                    id: 1,
+                    id: '1',
                     nome: 'Novo perfil'
                 });
             }
@@ -358,7 +358,7 @@ describe('BaseService', () => {
 
                 resultado?.subscribe((resposta) => {
                     expect(resposta).toEqual({
-                        id: 1,
+                        id: '1',
                         nome: 'Novo perfil'
                     });
                 });
@@ -379,7 +379,7 @@ describe('BaseService', () => {
                 });
 
                 request.flush({
-                    id: 1,
+                    id: '1',
                     nome: 'Novo perfil'
                 });
             }
@@ -389,7 +389,7 @@ describe('BaseService', () => {
             'deve cadastrar quando o identificador for nulo',
             () => {
                 const formulario = new FormGroup({
-                    id: new FormControl<number | null>(
+                    id: new FormControl<string | null>(
                         null
                     ),
                     nome: new FormControl(
@@ -407,7 +407,7 @@ describe('BaseService', () => {
 
                 resultado?.subscribe((resposta) => {
                     expect(resposta).toEqual({
-                        id: 1,
+                        id: '1',
                         nome: 'Novo perfil'
                     });
                 });
@@ -429,7 +429,7 @@ describe('BaseService', () => {
                 });
 
                 request.flush({
-                    id: 1,
+                    id: '1',
                     nome: 'Novo perfil'
                 });
             }
@@ -439,7 +439,7 @@ describe('BaseService', () => {
             'deve atualizar quando o identificador estiver preenchido',
             () => {
                 const formulario = new FormGroup({
-                    id: new FormControl(20),
+                    id: new FormControl('20'),
                     nome: new FormControl(
                         'Perfil atualizado',
                         Validators.required
@@ -506,7 +506,7 @@ describe('BaseService', () => {
             'deve delegar a operação para o endpoint de exclusão',
             () => {
                 service
-                    .inativar('perfil', 30)
+                    .inativar('perfil', '30')
                     .subscribe((resultado) => {
                         expect(resultado).toBeNull();
                     });

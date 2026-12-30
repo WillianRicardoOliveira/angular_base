@@ -1,3 +1,4 @@
+import {identificadorValido} from '@/core/identificador';
 import {Injectable} from '@angular/core';
 import {
     BehaviorSubject,
@@ -14,6 +15,10 @@ import {AutorizacaoService} from '@/core/autorizacao/services/autorizacao.servic
     providedIn: 'root'
 })
 export class UsuarioAutenticadoService {
+    private geracao = 0;
+    private acesso = '';
+    private renovacao = '';
+
     private readonly usuarioSubject =
         new BehaviorSubject<TokenPayload | null>(
             null
@@ -24,6 +29,8 @@ export class UsuarioAutenticadoService {
         private autorizacaoService:
             AutorizacaoService
     ) {
+        this.acesso = this.tokenService.retornarToken();
+        this.renovacao = (this.tokenService.referenciaWeb || this.tokenService.retornarRefreshToken());
         if (this.tokenService.possuiToken()) {
             this.decodificarJWT();
         }
@@ -39,18 +46,44 @@ export class UsuarioAutenticadoService {
         }
 
         try {
-            const usuario =
-                jwt_decode<TokenPayload>(token);
-
-            if (usuario?.origem !== 'PLATAFORMA' && usuario?.origem !== 'TENANT') {
-                this.logout();
-                return;
-            }
-
-            this.usuarioSubject.next(usuario);
+            this.usuarioSubject.next(this.lerIdentidade(token));
         } catch {
             this.logout();
         }
+    }
+
+    private lerIdentidade(token: string): TokenPayload {
+        const usuario = jwt_decode<TokenPayload>(token);
+        const lerId = (valor: unknown): string => {
+            if (usuario.versaoIds === '2' && identificadorValido(valor)) {
+                return valor;
+            }
+            if (usuario.versaoIds === undefined && typeof valor === 'number' &&
+                Number.isSafeInteger(valor) && valor > 0) {
+                return String(valor);
+            }
+            throw new Error('Identificador da sessão inválido.');
+        };
+        if (!usuario.sub || !usuario.iss || (usuario.origem !== 'TENANT' &&
+            (usuario.origem !== 'PLATAFORMA' || usuario.tenantId !== undefined))) {
+            throw new Error('Identidade da sessão inválida.');
+        }
+        usuario.id = lerId(usuario.id);
+        if (usuario.origem === 'TENANT') {
+            usuario.tenantId = lerId(usuario.tenantId);
+        }
+        return usuario;
+    }
+
+    retornarGeracaoSessao(): number {
+        return this.geracao;
+    }
+
+    // Outra aba pode ter substituído ou removido o par antes de qualquer evento storage.
+    sessaoAtual(geracao: number): boolean {
+        return geracao === this.geracao &&
+            this.acesso === this.tokenService.retornarToken() &&
+            this.renovacao === (this.tokenService.referenciaWeb || this.tokenService.retornarRefreshToken());
     }
 
     retornarUser():
@@ -66,25 +99,45 @@ export class UsuarioAutenticadoService {
         return this.tokenService.retornarToken();
     }
 
-    salvarTokens(tokens: TokenJwt): void {
-        this.tokenService.salvarToken(
-            tokens.token
-        );
+    salvarTokens(tokens: TokenJwt, renovacao = false): void {
+        const novo = this.lerIdentidade(tokens.token);
+        const atual = this.usuarioSubject.value;
+        const vinculo = tokens.referencia || tokens.refreshToken;
+        if (!vinculo || (tokens.referencia && tokens.refreshToken) ||
+            (renovacao && (tokens.referencia || '') !== (this.tokenService.referenciaWeb || '')) ||
+            (renovacao && (!atual ||
+            novo.id !== atual.id || novo.sub !== atual.sub || novo.iss !== atual.iss ||
+            novo.origem !== atual.origem || novo.tenantId !== atual.tenantId))) {
+            throw new Error('Identidade da renovação incompatível.');
+        }
 
-        this.tokenService.salvarRefreshToken(
-            tokens.refreshToken
-        );
-
-        this.decodificarJWT();
+        if (!renovacao) {
+            this.geracao++;
+            this.autorizacaoService.limpar();
+        }
+        if (tokens.referencia) {
+            this.tokenService.salvarWeb(tokens.token, tokens.referencia);
+        } else {
+            this.tokenService.salvarToken(tokens.token);
+            this.tokenService.salvarRefreshToken(vinculo);
+        }
+        this.acesso = tokens.token;
+        this.renovacao = vinculo;
+        this.usuarioSubject.next(novo);
     }
 
     logout(): void {
-        this.tokenService.excluirTokens();
+        if (this.sessaoAtual(this.geracao)) {
+            this.tokenService.excluirTokens();
+        }
+        this.geracao++;
+        this.acesso = '';
+        this.renovacao = '';
         this.autorizacaoService.limpar();
         this.usuarioSubject.next(null);
     }
 
     estaLogado(): boolean {
-        return this.tokenService.possuiToken();
+        return this.sessaoAtual(this.geracao) && this.tokenService.possuiToken();
     }
 }

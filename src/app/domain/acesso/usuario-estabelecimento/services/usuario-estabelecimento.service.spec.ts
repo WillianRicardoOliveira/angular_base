@@ -17,13 +17,13 @@ describe('UsuarioEstabelecimentoService', () => {
         `${environment.api}/acesso/usuario-estabelecimento`;
 
     const resposta = {
-        id: 7,
-        idUsuarioEmpresa: 5,
-        idUsuario: 2,
+        id: '7',
+        idUsuarioEmpresa: '5',
+        idUsuario: '2',
         usuario: 'usuario@empresa.com',
-        idEmpresa: 3,
+        idEmpresa: '3',
         empresa: 'Empresa Exemplo',
-        idEstabelecimento: 11,
+        idEstabelecimento: '11',
         estabelecimento: 'Estabelecimento Centro',
         status: 'ATIVO' as const
     };
@@ -46,7 +46,7 @@ describe('UsuarioEstabelecimentoService', () => {
     });
 
     it('deve listar vinculos com todos os parametros', () => {
-        service.listar(1, 20, ' id,asc ', 5).subscribe();
+        service.listar(1, 20, ' id,asc ', '5').subscribe();
 
         const request = httpTestingController.expectOne(
             (requisicao) => requisicao.url === url
@@ -80,8 +80,8 @@ describe('UsuarioEstabelecimentoService', () => {
 
     it('deve cadastrar vinculo', () => {
         const dados = {
-            idUsuarioEmpresa: 5,
-            idEstabelecimento: 11
+            idUsuarioEmpresa: '5',
+            idEstabelecimento: '11'
         };
 
         service.cadastrar(dados).subscribe();
@@ -95,7 +95,7 @@ describe('UsuarioEstabelecimentoService', () => {
     });
 
     it('deve detalhar vinculo', () => {
-        service.detalhar(7).subscribe();
+        service.detalhar('7').subscribe();
 
         const request = httpTestingController.expectOne(`${url}/7`);
 
@@ -105,7 +105,7 @@ describe('UsuarioEstabelecimentoService', () => {
     });
 
     it('deve excluir vinculo', () => {
-        service.excluir(7).subscribe();
+        service.excluir('7').subscribe();
 
         const request = httpTestingController.expectOne(`${url}/7`);
 

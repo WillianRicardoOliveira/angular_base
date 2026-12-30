@@ -1,3 +1,4 @@
+import {RetornoConvite} from '@/core/autenticacao/retorno-convite';
 import {
     ComponentFixture,
     TestBed
@@ -8,9 +9,7 @@ import {
 } from '@angular/forms';
 
 import {
-    ActivatedRoute,
-    Router,
-    convertToParamMap
+    Router
 } from '@angular/router';
 
 import {
@@ -64,7 +63,7 @@ describe('AceiteConviteOrganizacaoComponent', () => {
 
     const organizacaoAnterior:
         OrganizacaoDisponivel = {
-            id: 1,
+            id: '1',
             nome: 'Organizacao Atual'
         };
 
@@ -74,6 +73,7 @@ describe('AceiteConviteOrganizacaoComponent', () => {
     };
 
     const routerMock = {
+        currentNavigation: () => ({extras: {info: new RetornoConvite('token-convite')}}),
         navigate:
             jasmine.createSpy('navigate')
     };
@@ -83,15 +83,6 @@ describe('AceiteConviteOrganizacaoComponent', () => {
             jasmine.createSpy('success'),
         error:
             jasmine.createSpy('error')
-    };
-
-    const activatedRouteMock = {
-        snapshot: {
-            queryParamMap:
-                convertToParamMap({
-                    token: 'token-convite'
-                })
-        }
     };
 
     beforeEach(async () => {
@@ -142,7 +133,7 @@ describe('AceiteConviteOrganizacaoComponent', () => {
         serviceMock.aceitarNovoUsuario
             .and.returnValue(
                 of({
-                    idOrganizacao: 10,
+                    idOrganizacao: '10',
                     nomeOrganizacao:
                         'Organizacao Exemplo'
                 })
@@ -151,7 +142,7 @@ describe('AceiteConviteOrganizacaoComponent', () => {
         serviceMock.aceitarUsuarioExistente
             .and.returnValue(
                 of({
-                    idOrganizacao: 10,
+                    idOrganizacao: '10',
                     nomeOrganizacao:
                         'Organizacao Exemplo'
                 })
@@ -167,7 +158,7 @@ describe('AceiteConviteOrganizacaoComponent', () => {
             .carregarESelecionarPadrao
             .and.returnValue(
                 of({
-                    id: 10,
+                    id: '10',
                     nome: 'Organizacao Exemplo'
                 })
             );
@@ -175,7 +166,7 @@ describe('AceiteConviteOrganizacaoComponent', () => {
         contextoOrganizacaoServiceMock
             .definirOrganizacaoAtiva
             .and.returnValue({
-                id: 10,
+                id: '10',
                 nome: 'Organizacao Exemplo'
             });
 
@@ -230,12 +221,6 @@ describe('AceiteConviteOrganizacaoComponent', () => {
                             permissoesUsuarioServiceMock
                     },
                     {
-                        provide:
-                            ActivatedRoute,
-                        useValue:
-                            activatedRouteMock
-                    },
-                    {
                         provide: Router,
                         useValue: routerMock
                     },
@@ -271,7 +256,7 @@ describe('AceiteConviteOrganizacaoComponent', () => {
         expect(component).toBeTruthy();
     });
 
-    it('deve consultar convite pelo token da URL', () => {
+    it('deve consultar convite pelo token recebido em memoria', () => {
         expect(component.token)
             .toBe('token-convite');
 
@@ -358,8 +343,9 @@ describe('AceiteConviteOrganizacaoComponent', () => {
                 {
                     queryParams: {
                         returnUrl:
-                            '/convites/organizacao/aceitar?token=token-convite'
-                    }
+                            '/convites/organizacao/aceitar'
+                    },
+                    info: jasmine.any(RetornoConvite)
                 }
             );
 
@@ -410,7 +396,7 @@ describe('AceiteConviteOrganizacaoComponent', () => {
         expect(
             contextoOrganizacaoServiceMock
                 .definirOrganizacaoAtiva
-        ).toHaveBeenCalledOnceWith(10);
+        ).toHaveBeenCalledOnceWith('10');
 
         expect(
             permissoesUsuarioServiceMock
@@ -458,7 +444,7 @@ describe('AceiteConviteOrganizacaoComponent', () => {
         expect(
             contextoOrganizacaoServiceMock
                 .definirOrganizacaoAtiva
-        ).toHaveBeenCalledOnceWith(1);
+        ).toHaveBeenCalledOnceWith('1');
 
         expect(component.concluido).toBeTrue();
 
@@ -488,8 +474,9 @@ describe('AceiteConviteOrganizacaoComponent', () => {
                 {
                     queryParams: {
                         returnUrl:
-                            '/convites/organizacao/aceitar?token=token-convite'
-                    }
+                            '/convites/organizacao/aceitar'
+                    },
+                    info: jasmine.any(RetornoConvite)
                 }
             );
     });

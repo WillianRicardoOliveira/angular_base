@@ -106,14 +106,14 @@ describe('SeletorOrganizacaoComponent', () => {
 
     const organizacaoPrincipal:
         OrganizacaoDisponivel = {
-            id: 1,
+            id: '1',
             nome:
                 'Organização Principal'
         };
 
     const organizacaoFilial:
         OrganizacaoDisponivel = {
-            id: 2,
+            id: '2',
             nome:
                 'Organização Filial'
         };
@@ -165,9 +165,17 @@ describe('SeletorOrganizacaoComponent', () => {
                         'carregarESelecionarPadrao',
                         'definirOrganizacaoAtiva',
                         'iniciarTrocaOrganizacao',
-                        'finalizarTrocaOrganizacao'
+                        'finalizarTrocaOrganizacao',
+                        'retornarGeracaoContexto',
+                        'trocaAtual',
+                        'confirmarOrganizacaoPronta'
                     ]
                 );
+
+            Object.assign(contextoOrganizacaoService, {bloqueioArea: new Subject<void>()});
+            spyOn(contextoOrganizacaoService.bloqueioArea, 'next').and.callThrough();
+            contextoOrganizacaoService.retornarGeracaoContexto.and.returnValue(1);
+            contextoOrganizacaoService.trocaAtual.and.returnValue(true);
 
             permissoesUsuarioService =
                 jasmine.createSpyObj<
@@ -249,7 +257,7 @@ describe('SeletorOrganizacaoComponent', () => {
                 .callFake(
                     (
                         idOrganizacao:
-                            number
+                            string
                     ) => {
                         const organizacao =
                             [
@@ -405,7 +413,7 @@ describe('SeletorOrganizacaoComponent', () => {
             expect(
                 component
                     .idOrganizacaoSelecionada
-            ).toBe(1);
+            ).toBe('1');
         }
     );
 
@@ -434,7 +442,7 @@ describe('SeletorOrganizacaoComponent', () => {
             criarComponente();
 
             component
-                .trocarOrganizacao(2);
+                .trocarOrganizacao('2');
 
             expect(
                 contextoOrganizacaoService
@@ -445,7 +453,7 @@ describe('SeletorOrganizacaoComponent', () => {
                 contextoOrganizacaoService
                     .definirOrganizacaoAtiva
             ).toHaveBeenCalledOnceWith(
-                2
+                '2'
             );
 
             expect(
@@ -495,7 +503,7 @@ describe('SeletorOrganizacaoComponent', () => {
             criarComponente();
 
             component
-                .trocarOrganizacao(2);
+                .trocarOrganizacao('2');
 
             expect(component.trocando)
                 .toBeTrue();
@@ -535,7 +543,7 @@ describe('SeletorOrganizacaoComponent', () => {
             criarComponente();
 
             component
-                .trocarOrganizacao(1);
+                .trocarOrganizacao('1');
 
             expect(
                 contextoOrganizacaoService
@@ -561,7 +569,7 @@ describe('SeletorOrganizacaoComponent', () => {
             criarComponente();
 
             component
-                .trocarOrganizacao(99);
+                .trocarOrganizacao('99');
 
             expect(
                 permissoesUsuarioService
@@ -576,7 +584,7 @@ describe('SeletorOrganizacaoComponent', () => {
             expect(
                 component
                     .idOrganizacaoSelecionada
-            ).toBe(1);
+            ).toBe('1');
 
             expect(
                 toastr.error
@@ -605,23 +613,25 @@ describe('SeletorOrganizacaoComponent', () => {
             criarComponente();
 
             component
-                .trocarOrganizacao(2);
+                .trocarOrganizacao('2');
 
             expect(
                 contextoOrganizacaoService
                     .definirOrganizacaoAtiva
-            ).toHaveBeenCalledWith(2);
+            ).toHaveBeenCalledWith('2');
 
             expect(
                 contextoOrganizacaoService
                     .definirOrganizacaoAtiva
-            ).toHaveBeenCalledWith(1);
+            ).toHaveBeenCalledWith('1');
 
             expect(
                 component
                     .idOrganizacaoSelecionada
-            ).toBe(1);
+            ).toBe('1');
 
+            expect(contextoOrganizacaoService.confirmarOrganizacaoPronta).toHaveBeenCalledTimes(1);
+            expect(toastr.success).not.toHaveBeenCalled();
             expect(
                 toastr.error
             ).toHaveBeenCalledOnceWith(
@@ -650,7 +660,7 @@ describe('SeletorOrganizacaoComponent', () => {
             criarComponente();
 
             component
-                .trocarOrganizacao(2);
+                .trocarOrganizacao('2');
 
             expect(
                 routerMock.navigate
@@ -688,7 +698,7 @@ describe('SeletorOrganizacaoComponent', () => {
             criarComponente();
 
             component
-                .trocarOrganizacao(2);
+                .trocarOrganizacao('2');
 
             expect(
                 routerMock.navigate
@@ -706,7 +716,7 @@ describe('SeletorOrganizacaoComponent', () => {
             criarComponente();
 
             component
-                .trocarOrganizacao(2);
+                .trocarOrganizacao('2');
 
             expect(
                 routerMock.navigate
@@ -739,7 +749,7 @@ describe('SeletorOrganizacaoComponent', () => {
             criarComponente();
 
             component
-                .trocarOrganizacao(2);
+                .trocarOrganizacao('2');
 
             expect(
                 autorizacaoService
@@ -791,7 +801,7 @@ describe('SeletorOrganizacaoComponent', () => {
             criarComponente();
 
             component
-                .trocarOrganizacao(2);
+                .trocarOrganizacao('2');
 
             expect(
                 autorizacaoService
@@ -833,7 +843,7 @@ describe('SeletorOrganizacaoComponent', () => {
             criarComponente();
 
             component
-                .trocarOrganizacao(2);
+                .trocarOrganizacao('2');
 
             expect(
                 autorizacaoService
@@ -878,7 +888,7 @@ describe('SeletorOrganizacaoComponent', () => {
             criarComponente();
 
             component
-                .trocarOrganizacao(2);
+                .trocarOrganizacao('2');
 
             expect(
                 contextoOrganizacaoService
@@ -906,7 +916,7 @@ describe('SeletorOrganizacaoComponent', () => {
 
     it(
         'deve sair da configuracao inicial para inicio quando nao possuir acesso a empresas',
-        () => {
+        async () => {
 
             routerMock.url =
                 '/configuracao-inicial';
@@ -919,8 +929,11 @@ describe('SeletorOrganizacaoComponent', () => {
             criarComponente();
 
             component
-                .trocarOrganizacao(2);
+                .trocarOrganizacao('2');
 
+            expect(contextoOrganizacaoService.confirmarOrganizacaoPronta).not.toHaveBeenCalled();
+            await fixture.whenStable();
+            expect(contextoOrganizacaoService.confirmarOrganizacaoPronta).toHaveBeenCalledTimes(1);
             expect(
                 autorizacaoService
                     .possuiAlgumaPermissao
@@ -953,6 +966,59 @@ describe('SeletorOrganizacaoComponent', () => {
             );
         }
     );
+
+    for (const recuperacao of [false, true]) {
+        for (const rejeicao of [false, true]) {
+            it('deve bloquear navegação sem sucesso, recuperação=' + recuperacao +
+                ', rejeição=' + rejeicao, async () => {
+                routerMock.url = '/configuracao-inicial';
+                if (recuperacao) {
+                    routerMock.url = '/configuracao/empresas';
+                    configuracaoInicialService.consultar.and.returnValue(
+                        throwError(() => new Error('Consulta indisponível'))
+                    );
+                }
+                routerMock.navigate.and.callFake(() => rejeicao
+                    ? Promise.reject(new Error('Falha na navegação')) : Promise.resolve(false));
+                criarComponente();
+                component.trocarOrganizacao('2');
+                expect(contextoOrganizacaoService.confirmarOrganizacaoPronta).not.toHaveBeenCalled();
+                await fixture.whenStable();
+                expect(routerMock.navigate).toHaveBeenCalledTimes(1);
+                expect(contextoOrganizacaoService.bloqueioArea.next).toHaveBeenCalledTimes(1);
+                expect(contextoOrganizacaoService.confirmarOrganizacaoPronta).not.toHaveBeenCalled();
+                expect(toastr.success).not.toHaveBeenCalled();
+            });
+        }
+    }
+
+    it('deve descartar navegação tardia sem liberar outra troca', async () => {
+        routerMock.url = '/configuracao-inicial';
+        criarComponente();
+        component.trocarOrganizacao('2');
+        contextoOrganizacaoService.retornarGeracaoContexto.and.returnValue(2);
+        contextoOrganizacaoService.trocaAtual.and.returnValue(false);
+        await fixture.whenStable();
+        expect(contextoOrganizacaoService.confirmarOrganizacaoPronta).not.toHaveBeenCalled();
+        expect(contextoOrganizacaoService.finalizarTrocaOrganizacao).not.toHaveBeenCalled();
+        expect(contextoOrganizacaoService.bloqueioArea.next).not.toHaveBeenCalled();
+        expect(toastr.success).not.toHaveBeenCalled();
+    });
+
+    it('deve bloquear se a recuperação da organização anterior falhar', () => {
+        permissoesUsuarioService.carregarPermissoes.and.returnValue(
+            throwError(() => new Error('Permissões indisponíveis'))
+        );
+        configuracaoInicialService.consultar.and.returnValue(
+            throwError(() => new Error('Falha na recuperação'))
+        );
+        criarComponente();
+        component.trocarOrganizacao('2');
+        expect(contextoOrganizacaoService.definirOrganizacaoAtiva.calls.allArgs()).toEqual([['2'], ['1']]);
+        expect(contextoOrganizacaoService.bloqueioArea.next).toHaveBeenCalledTimes(1);
+        expect(contextoOrganizacaoService.confirmarOrganizacaoPronta).not.toHaveBeenCalled();
+        expect(toastr.success).not.toHaveBeenCalled();
+    });
 
     function criarComponente(): void {
         fixture =

@@ -5,6 +5,7 @@ import {
     Router
 } from '@angular/router';
 import {
+    EMPTY,
     firstValueFrom,
     Observable,
     of,
@@ -58,7 +59,7 @@ describe('AutenticacaoGuard', () => {
             .createSpy('carregarESelecionarPadrao')
             .and.returnValue(
                 of({
-                    id: 1,
+                    id: '1',
                     nome: 'Matriz'
                 })
             )
@@ -98,7 +99,7 @@ describe('AutenticacaoGuard', () => {
             .carregarESelecionarPadrao
             .and.returnValue(
                 of({
-                    id: 1,
+                    id: '1',
                     nome: 'Matriz'
                 })
             );
@@ -173,7 +174,7 @@ describe('AutenticacaoGuard', () => {
                 ordemExecucao.push('contexto');
 
                 return of({
-                    id: 1,
+                    id: '1',
                     nome: 'Matriz'
                 });
             });
@@ -373,6 +374,9 @@ describe('AutenticacaoGuard', () => {
         expect(
             routerMock.navigate
         ).not.toHaveBeenCalled();
+        permissoesUsuarioServiceMock.carregarPermissoes.and.returnValue(EMPTY);
+        expect(await firstValueFrom(executarGuard() as Observable<boolean>)).toBeFalse();
+        expect(routerMock.navigate).not.toHaveBeenCalled();
     });
 
     it('deve redirecionar para login quando usuario nao estiver logado', () => {

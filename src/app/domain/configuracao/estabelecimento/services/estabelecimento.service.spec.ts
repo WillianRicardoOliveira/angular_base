@@ -59,8 +59,8 @@ describe('EstabelecimentoService', () => {
             const resposta = {
                 content: [
                     {
-                        id: 2,
-                        idEmpresa: 1,
+                        id: '2',
+                        idEmpresa: '1',
                         empresa:
                             'Empresa Exemplo',
                         nome:
@@ -89,7 +89,7 @@ describe('EstabelecimentoService', () => {
                 20,
                 'nome,asc',
                 ' Curitiba ',
-                1
+                '1'
             ).subscribe((resultado) => {
                 expect(resultado)
                     .toEqual(resposta);
@@ -173,7 +173,7 @@ describe('EstabelecimentoService', () => {
             const resposta = {
                 content: [
                     {
-                        id: 1,
+                        id: '1',
                         nome:
                             'Empresa Exemplo',
                         status:
@@ -272,7 +272,7 @@ describe('EstabelecimentoService', () => {
         'deve cadastrar estabelecimento',
         () => {
             const dados = {
-                idEmpresa: 1,
+                idEmpresa: '1',
                 nome: 'Filial Curitiba',
                 tipo: 'FILIAL' as const,
                 pais: 'BR',
@@ -287,8 +287,8 @@ describe('EstabelecimentoService', () => {
             };
 
             const resposta = {
-                id: 2,
-                idEmpresa: 1,
+                id: '2',
+                idEmpresa: '1',
                 empresa:
                     'Empresa Exemplo',
                 nome:
@@ -335,7 +335,7 @@ describe('EstabelecimentoService', () => {
         'deve atualizar estabelecimento',
         () => {
             const dados = {
-                id: 2,
+                id: '2',
                 nome: 'Filial Atualizada',
                 tipo: 'FILIAL' as const,
                 pais: 'BR',
@@ -350,8 +350,8 @@ describe('EstabelecimentoService', () => {
             };
 
             const resposta = {
-                id: 2,
-                idEmpresa: 1,
+                id: '2',
+                idEmpresa: '1',
                 empresa:
                     'Empresa Exemplo',
                 nome:
@@ -402,8 +402,8 @@ describe('EstabelecimentoService', () => {
         'deve detalhar estabelecimento',
         () => {
             const resposta = {
-                id: 2,
-                idEmpresa: 1,
+                id: '2',
+                idEmpresa: '1',
                 empresa:
                     'Empresa Exemplo',
                 nome:
@@ -424,7 +424,7 @@ describe('EstabelecimentoService', () => {
                     'ATIVO' as const
             };
 
-            service.detalhar(2)
+            service.detalhar('2')
                 .subscribe((resultado) => {
                     expect(resultado)
                         .toEqual(resposta);
@@ -446,7 +446,7 @@ describe('EstabelecimentoService', () => {
     it(
         'deve excluir estabelecimento',
         () => {
-            service.excluir(2)
+            service.excluir('2')
                 .subscribe((resultado) => {
                     expect(resultado)
                         .toBeNull();

@@ -1,3 +1,4 @@
+import {identificadorValido} from '@/core/identificador';
 import {
     CategoriaConta,
     FormaPagamento,
@@ -8,6 +9,7 @@ import {
     TipoMovimentacao
 } from '@/interfaces/interfaces';
 
+import {HttpErrorResponse} from '@angular/common/http';
 import {
     Directive,
     OnInit
@@ -33,6 +35,8 @@ import {
     ToastrService
 } from 'ngx-toastr';
 
+import {catchError, EMPTY, Subscription, throwError} from 'rxjs';
+
 @Directive({
     selector: 'app-base-grid',
     standalone: false
@@ -42,6 +46,8 @@ export class Base implements OnInit {
     formulario!: FormGroup;
 
     lista: any[] = [];
+
+    private consultaListaAtual?: Subscription;
 
     isLista = true;
 
@@ -55,7 +61,7 @@ export class Base implements OnInit {
 
     builder: FormBuilder;
 
-    outroId: number;
+    outroId: string;
 
     chamar: string;
 
@@ -120,14 +126,8 @@ export class Base implements OnInit {
     }
 
     ngOnInit(): void {
-        this.outroId =
-            Number.parseInt(
-                this.route
-                    .snapshot
-                    .paramMap
-                    .get('id') ?? '',
-                10
-            );
+        const id = this.route.snapshot.paramMap.get('id');
+        this.outroId = identificadorValido(id) ? id : undefined;
 
         this.carregarLista();
     }
@@ -138,7 +138,8 @@ export class Base implements OnInit {
         sort?: string,
         filtro?: string
     ): void {
-        this.service
+        this.consultaListaAtual?.unsubscribe();
+        this.consultaListaAtual = this.service
             .listar(
                 this.endPoint,
                 page,
@@ -147,6 +148,16 @@ export class Base implements OnInit {
                 filtro,
                 this.outroId,
                 this.minimoCaracteresPesquisa
+            )
+            .pipe(
+                catchError((erro: unknown) => {
+                    if (erro instanceof HttpErrorResponse && erro.status === 403) {
+                        this.lista = [];
+                        this.totalRegistros = 0;
+                        return EMPTY;
+                    }
+                    return throwError(() => erro);
+                })
             )
             .subscribe((lista: any) => {
                 this.lista =
@@ -160,7 +171,7 @@ export class Base implements OnInit {
     }
 
     carregarFormulario(
-        id?: number
+        id?: string
     ): void {
         this.resetForm();
 
@@ -243,7 +254,7 @@ export class Base implements OnInit {
     }
 
     protected aposExcluir(
-        _id: number
+        _id: string
     ): boolean {
         return false;
     }
@@ -263,7 +274,7 @@ export class Base implements OnInit {
     }
 
     botaoEditar(
-        id: number
+        id: string
     ): void {
         this.isVisualizacao = false;
 
@@ -273,7 +284,7 @@ export class Base implements OnInit {
     }
 
     botaoExcluir(
-        id: number
+        id: string
     ): void {
         this.service
             .inativar(
@@ -306,7 +317,7 @@ export class Base implements OnInit {
     }
 
     botaoVisualizar(
-        id: number
+        id: string
     ): void {
         this.isVisualizacao = true;
 
@@ -327,7 +338,7 @@ export class Base implements OnInit {
     }
 
     botaoChamar(
-        id: number
+        id: string
     ): void {
         void this.router.navigate([
             `${this.chamar}/${id}`

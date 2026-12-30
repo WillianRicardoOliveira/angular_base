@@ -15,6 +15,8 @@ import {
     take
 } from 'rxjs';
 
+import {UsuarioAutenticadoService} from '@/core/autenticacao/services/usuario-autenticado.service';
+
 import {
     OrganizacaoDisponivel
 } from '@/core/organizacao/models/organizacao-disponivel.model';
@@ -22,6 +24,8 @@ import {
 import {
     environment
 } from 'environments/environment';
+
+import { simularLocalStorage } from '../../../../local-storage.testing';
 
 import {
     ContextoOrganizacaoService
@@ -41,14 +45,23 @@ describe('ContextoOrganizacaoService', () => {
     let httpTestingController:
         HttpTestingController;
 
+    let sessaoAtual: boolean;
+
     beforeEach(() => {
-        localStorage.removeItem(
-            storageKey
-        );
+        simularLocalStorage();
+        sessaoAtual = true;
 
         TestBed.configureTestingModule({
             providers: [
                 ContextoOrganizacaoService,
+                {
+                    provide: UsuarioAutenticadoService,
+                    useValue: {
+                        retornarGeracaoSessao: () => 1,
+                        sessaoAtual: () => sessaoAtual,
+                        estaLogado: () => sessaoAtual
+                    }
+                },
                 provideHttpClient(),
                 provideHttpClientTesting()
             ]
@@ -68,10 +81,6 @@ describe('ContextoOrganizacaoService', () => {
     afterEach(() => {
         httpTestingController
             .verify();
-
-        localStorage.removeItem(
-            storageKey
-        );
     });
 
     it(
@@ -170,7 +179,7 @@ describe('ContextoOrganizacaoService', () => {
             expect(
                 service
                     .retornarIdOrganizacaoAtiva()
-            ).toBe(1);
+            ).toBe('1');
 
             expect(
                 service
@@ -470,7 +479,7 @@ describe('ContextoOrganizacaoService', () => {
             const selecionada =
                 service
                     .definirOrganizacaoAtiva(
-                        2
+                        '2'
                     );
 
             expect(selecionada)
@@ -481,7 +490,7 @@ describe('ContextoOrganizacaoService', () => {
             expect(
                 service
                     .retornarIdOrganizacaoAtiva()
-            ).toBe(2);
+            ).toBe('2');
 
             expect(
                 localStorage.getItem(
@@ -512,7 +521,7 @@ describe('ContextoOrganizacaoService', () => {
 
             service
                 .definirOrganizacaoAtiva(
-                    2
+                    '2'
                 );
 
             expect(organizacaoPublicada)
@@ -532,7 +541,7 @@ describe('ContextoOrganizacaoService', () => {
                 () =>
                     service
                         .definirOrganizacaoAtiva(
-                            99
+                            '99'
                         )
             ).toThrowError(
                 'Organizacao nao disponivel.'
@@ -541,7 +550,7 @@ describe('ContextoOrganizacaoService', () => {
             expect(
                 service
                     .retornarIdOrganizacaoAtiva()
-            ).toBe(1);
+            ).toBe('1');
 
             expect(
                 localStorage.getItem(
@@ -681,6 +690,102 @@ describe('ContextoOrganizacaoService', () => {
         }
     );
 
+    it('deve ignorar uma carga tardia após seleção manual', () => {
+        carregarOrganizacoes();
+        const receber = jasmine.createSpy('receber');
+        service.carregarESelecionarPadrao().subscribe(receber);
+        service.definirOrganizacaoAtiva('2');
+        httpTestingController.expectOne(endpoint).flush([criarOrganizacoes()[0]]);
+        expect(receber).not.toHaveBeenCalled();
+        expect(service.retornarIdOrganizacaoAtiva()).toBe('2');
+        expect(localStorage.getItem(storageKey)).toBe('2');
+    });
+
+    it('deve invalidar a consulta quando outra aba já voltou à organização inicial', () => {
+        carregarOrganizacoes();
+        const geracao = service.retornarGeracaoContexto();
+        const bloquear = jasmine.createSpy('bloquear');
+        const inscricao = service.bloqueioArea.subscribe(bloquear);
+        const evento = {storageArea: localStorage, key: storageKey, oldValue: '1', newValue: '2'};
+        service.verificarTrocaExterna({...evento, key: 'outra'} as StorageEvent);
+        expect(bloquear).not.toHaveBeenCalled();
+        service.verificarTrocaExterna(evento as StorageEvent);
+        expect(service.contextoAtual(geracao)).toBeFalse();
+        expect(bloquear).toHaveBeenCalledTimes(1);
+        expect(localStorage.getItem(storageKey)).toBe('1');
+        inscricao.unsubscribe();
+    });
+
+    it('deve restringir a confirmação à troca e sessão vigentes', () => {
+        carregarOrganizacoes();
+        service.iniciarTrocaOrganizacao();
+        service.definirOrganizacaoAtiva('2');
+        const geracao = service.retornarGeracaoContexto();
+        expect(service.trocaAtual(geracao)).toBeTrue();
+        sessaoAtual = false;
+        expect(service.trocaAtual(geracao)).toBeFalse();
+        sessaoAtual = true;
+        service.finalizarTrocaOrganizacao();
+        expect(service.trocaAtual(geracao)).toBeFalse();
+    });
+
+    it('deve invalidar o contexto mesmo ao retornar à organização inicial', () => {
+        carregarOrganizacoes();
+        const geracao = service.retornarGeracaoContexto();
+        expect(service.contextoAtual(geracao)).toBeTrue();
+        service.definirOrganizacaoAtiva('2');
+        service.definirOrganizacaoAtiva('1');
+        expect(service.contextoAtual(geracao)).toBeFalse();
+        expect(service.contextoAtual(service.retornarGeracaoContexto())).toBeTrue();
+
+        sessaoAtual = false;
+        localStorage.setItem(storageKey, '3');
+        expect(() => service.definirOrganizacaoAtiva('2')).toThrow();
+        service.limpar();
+        expect(localStorage.getItem(storageKey)).toBe('3');
+    });
+
+    it('deve distinguir organizações acima do limite numérico e preservar a escolha', () => {
+        const ids = ['9007199254740992', '9007199254740993', '9223372036854775807'];
+        const lista = ids.map(id => ({id, nome: id}));
+        service.carregarESelecionarPadrao().subscribe();
+        httpTestingController.expectOne(endpoint).flush(lista);
+        for (const id of ids) {
+            expect(service.definirOrganizacaoAtiva(id).id).toBe(id);
+            expect(localStorage.getItem(storageKey)).toBe(id);
+        }
+        service.carregarESelecionarPadrao().subscribe();
+        httpTestingController.expectOne(endpoint).flush(lista);
+        expect(service.retornarIdOrganizacaoAtiva()).toBe(ids[2]);
+    });
+
+    for (const id of ['01', '9223372036854775808', 1]) {
+        it(`preserva o contexto ao receber identificador inválido ${JSON.stringify(id)}`, () => {
+            carregarOrganizacoes();
+            service.definirOrganizacaoAtiva('2');
+            const anteriores = criarOrganizacoes();
+            const geracao = service.retornarGeracaoContexto();
+            const erro = jasmine.createSpy();
+
+            service.carregarESelecionarPadrao().subscribe({
+                next: () => fail('A lista inválida não pode ser aceita parcialmente.'),
+                error: erro
+            });
+            httpTestingController.expectOne(endpoint).flush([
+                {id: '3', nome: 'Outra organização'},
+                {id, nome: 'Organização inválida'}
+            ]);
+
+            expect(erro).toHaveBeenCalledOnceWith(new Error('Identificador de organização inválido.'));
+            expect(service.retornarGeracaoContexto()).toBe(geracao);
+            expect(service.retornarOrganizacaoAtiva()).toEqual(anteriores[1]);
+            expect(localStorage.getItem(storageKey)).toBe('2');
+            service.retornarOrganizacoesDisponiveis().pipe(take(1)).subscribe(lista => {
+                expect(lista).toEqual(anteriores);
+            });
+        });
+    }
+
     function carregarOrganizacoes():
         OrganizacaoDisponivel[] {
 
@@ -707,12 +812,12 @@ describe('ContextoOrganizacaoService', () => {
 
         return [
             {
-                id: 1,
+                id: '1',
                 nome:
                     'Organização A'
             },
             {
-                id: 2,
+                id: '2',
                 nome:
                     'Organização B'
             }

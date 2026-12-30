@@ -111,18 +111,18 @@ describe('UsuarioEmpresaComponent', () => {
     };
 
     const empresa: Empresa = {
-        id: 2,
+        id: '2',
         nome: 'Empresa Exemplo',
         status: 'ATIVO'
     };
 
     const usuarioEmpresa:
         UsuarioEmpresa = {
-            id: 3,
-            idUsuario: 1,
+            id: '3',
+            idUsuario: '1',
             usuario:
                 'usuario@empresa.com',
-            idEmpresa: 2,
+            idEmpresa: '2',
             empresa:
                 'Empresa Exemplo',
             todosEstabelecimentos: false,
@@ -134,7 +134,7 @@ describe('UsuarioEmpresaComponent', () => {
             new BehaviorSubject<
                 OrganizacaoDisponivel | null
             >({
-                id: 1,
+                id: '1',
                 nome: 'Organizacao 1'
             });
 
@@ -292,7 +292,7 @@ describe('UsuarioEmpresaComponent', () => {
                 );
 
             expect(component.idUsuario)
-                .toBe(1);
+                .toBe('1');
         }
     );
 
@@ -324,7 +324,7 @@ describe('UsuarioEmpresaComponent', () => {
                     0,
                     10,
                     'id,desc',
-                    1
+                    '1'
                 );
         }
     );
@@ -338,7 +338,7 @@ describe('UsuarioEmpresaComponent', () => {
 
             component.formulario =
                 new FormBuilder().group({
-                    id: [3],
+                    id: ['3'],
                     todosEstabelecimentos: [true]
                 });
 
@@ -403,7 +403,7 @@ describe('UsuarioEmpresaComponent', () => {
                 .not.toHaveBeenCalled();
 
             organizacaoProntaSubject.next({
-                id: 2,
+                id: '2',
                 nome: 'Organizacao 2'
             });
 
@@ -489,7 +489,7 @@ describe('UsuarioEmpresaComponent', () => {
                     3,
                     25,
                     'id,desc',
-                    1
+                    '1'
                 );
         }
     );
@@ -593,15 +593,15 @@ describe('UsuarioEmpresaComponent', () => {
 
             component.botaoAcaoExtra({
                 chave: 'estabelecimentos',
-                id: 3
+                id: '3'
             });
 
             expect(routerMock.navigate)
                 .toHaveBeenCalledOnceWith([
                     '/acesso/usuarios',
-                    1,
+                    '1',
                     'empresas',
-                    3,
+                    '3',
                     'estabelecimentos'
                 ]);
 
@@ -621,7 +621,7 @@ describe('UsuarioEmpresaComponent', () => {
 
             component.botaoAcaoExtra({
                 chave: 'estabelecimentos',
-                id: 3
+                id: '3'
             });
 
             expect(routerMock.navigate)
@@ -655,7 +655,7 @@ describe('UsuarioEmpresaComponent', () => {
 
             component.botaoAcaoExtra({
                 chave: 'estabelecimentos',
-                id: 3
+                id: '3'
             });
 
             expect(routerMock.navigate)
@@ -691,7 +691,7 @@ describe('UsuarioEmpresaComponent', () => {
 
             component.botaoAcaoExtra({
                 chave: 'outra-acao',
-                id: 3
+                id: '3'
             });
 
             expect(routerMock.navigate)
@@ -724,7 +724,7 @@ describe('UsuarioEmpresaComponent', () => {
                 component.formulario
                     .getRawValue()
             ).toEqual({
-                idUsuario: 1,
+                idUsuario: '1',
                 idEmpresa: null,
                 todosEstabelecimentos: false
             });
@@ -800,7 +800,7 @@ describe('UsuarioEmpresaComponent', () => {
                 component.formulario
                     .get('idEmpresa')
                     ?.value
-            ).toBe(2);
+            ).toBe('2');
 
             expect(component.empresaNome)
                 .toBe('Empresa Exemplo');
@@ -909,8 +909,8 @@ describe('UsuarioEmpresaComponent', () => {
 
             expect(serviceMock.cadastrar)
                 .toHaveBeenCalledOnceWith({
-                    idUsuario: 1,
-                    idEmpresa: 2,
+                    idUsuario: '1',
+                    idEmpresa: '2',
                     todosEstabelecimentos: false
                 });
 
@@ -982,10 +982,10 @@ describe('UsuarioEmpresaComponent', () => {
                             .UsuarioEmpresaEditar
                 );
 
-            component.botaoEditar(3);
+            component.botaoEditar('3');
 
             expect(serviceMock.detalhar)
-                .toHaveBeenCalledOnceWith(3);
+                .toHaveBeenCalledOnceWith('3');
 
             expect(component.isLista)
                 .toBeFalse();
@@ -1008,7 +1008,7 @@ describe('UsuarioEmpresaComponent', () => {
                 component.formulario
                     .getRawValue()
             ).toEqual({
-                id: 3,
+                id: '3',
                 todosEstabelecimentos: false
             });
 
@@ -1039,7 +1039,7 @@ describe('UsuarioEmpresaComponent', () => {
                             .UsuarioEmpresaEditar
                 );
 
-            component.botaoEditar(3);
+            component.botaoEditar('3');
 
             component.formulario
                 .get('todosEstabelecimentos')
@@ -1049,7 +1049,7 @@ describe('UsuarioEmpresaComponent', () => {
 
             expect(serviceMock.atualizar)
                 .toHaveBeenCalledOnceWith({
-                    id: 3,
+                    id: '3',
                     todosEstabelecimentos: true
                 });
 
@@ -1079,10 +1079,10 @@ describe('UsuarioEmpresaComponent', () => {
                             .UsuarioEmpresaDetalhar
                 );
 
-            component.botaoVisualizar(3);
+            component.botaoVisualizar('3');
 
             expect(serviceMock.detalhar)
-                .toHaveBeenCalledOnceWith(3);
+                .toHaveBeenCalledOnceWith('3');
 
             expect(component.isVisualizacao)
                 .toBeTrue();
@@ -1117,17 +1117,17 @@ describe('UsuarioEmpresaComponent', () => {
 
             serviceMock.listar.calls.reset();
 
-            component.botaoExcluir(3);
+            component.botaoExcluir('3');
 
             expect(serviceMock.excluir)
-                .toHaveBeenCalledOnceWith(3);
+                .toHaveBeenCalledOnceWith('3');
 
             expect(serviceMock.listar)
                 .toHaveBeenCalledOnceWith(
                     0,
                     10,
                     'id,desc',
-                    1
+                    '1'
                 );
 
             expect(toastrMock.info)
@@ -1138,7 +1138,7 @@ describe('UsuarioEmpresaComponent', () => {
     it(
         'nao deve excluir sem permissao',
         () => {
-            component.botaoExcluir(3);
+            component.botaoExcluir('3');
 
             expect(serviceMock.excluir)
                 .not.toHaveBeenCalled();
@@ -1241,7 +1241,7 @@ describe('UsuarioEmpresaComponent', () => {
                 )
             );
 
-            component.botaoEditar(3);
+            component.botaoEditar('3');
 
             expect(toastrMock.error)
                 .toHaveBeenCalled();
@@ -1287,7 +1287,7 @@ describe('UsuarioEmpresaComponent', () => {
                 )
             );
 
-            component.botaoEditar(3);
+            component.botaoEditar('3');
             component.salvar();
 
             expect(toastrMock.error)
@@ -1308,7 +1308,7 @@ describe('UsuarioEmpresaComponent', () => {
                 )
             );
 
-            component.botaoExcluir(3);
+            component.botaoExcluir('3');
 
             expect(toastrMock.error)
                 .toHaveBeenCalled();

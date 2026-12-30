@@ -59,8 +59,8 @@ describe('UsuarioPerfilService', () => {
         () => {
             const resposta = [
                 {
-                    id: 5,
-                    idPerfil: 3,
+                    id: '5',
+                    idPerfil: '3',
                     perfil:
                         'Administrador',
                     status:
@@ -69,7 +69,7 @@ describe('UsuarioPerfilService', () => {
             ];
 
             service
-                .listarPorUsuario(2)
+                .listarPorUsuario('2')
                 .subscribe((resultado) => {
                     expect(
                         resultado
@@ -94,16 +94,16 @@ describe('UsuarioPerfilService', () => {
         'deve cadastrar um vínculo entre usuário e perfil',
         () => {
             const dados = {
-                idUsuario: 2,
-                idPerfil: 3
+                idUsuario: '2',
+                idPerfil: '3'
             };
 
             const resposta = {
-                id: 5,
-                idUsuario: 2,
+                id: '5',
+                idUsuario: '2',
                 usuario:
                     'usuario@empresa.com',
-                idPerfil: 3,
+                idPerfil: '3',
                 perfil:
                     'Administrador',
                 status:
@@ -140,7 +140,7 @@ describe('UsuarioPerfilService', () => {
         'deve excluir um vínculo pelo identificador',
         () => {
             service
-                .excluir(5)
+                .excluir('5')
                 .subscribe((resultado) => {
                     expect(
                         resultado
@@ -165,11 +165,11 @@ describe('UsuarioPerfilService', () => {
         'deve detalhar um vínculo pelo identificador',
         () => {
             const resposta = {
-                id: 5,
-                idUsuario: 2,
+                id: '5',
+                idUsuario: '2',
                 usuario:
                     'usuario@empresa.com',
-                idPerfil: 3,
+                idPerfil: '3',
                 perfil:
                     'Administrador',
                 status:
@@ -177,7 +177,7 @@ describe('UsuarioPerfilService', () => {
             };
 
             service
-                .detalhar(5)
+                .detalhar('5')
                 .subscribe((resultado) => {
                     expect(
                         resultado

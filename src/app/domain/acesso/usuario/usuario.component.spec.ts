@@ -1,3 +1,5 @@
+import {HttpErrorResponse} from '@angular/common/http';
+
 import {
     ComponentFixture,
     TestBed
@@ -18,7 +20,8 @@ import {
 
 import {
     BehaviorSubject,
-    of
+    of,
+    Subject
 } from 'rxjs';
 
 import {
@@ -126,7 +129,7 @@ describe('UsuarioComponent', () => {
             new BehaviorSubject<
                 OrganizacaoDisponivel | null
             >({
-                id: 1,
+                id: '1',
                 nome:
                     'Organização 1'
             });
@@ -362,7 +365,7 @@ describe('UsuarioComponent', () => {
 
             const formulario =
                 component.campos({
-                    id: 10,
+                    id: '10',
                     email:
                         'usuario@teste.com',
                     status:
@@ -372,7 +375,7 @@ describe('UsuarioComponent', () => {
             expect(
                 formulario.value
             ).toEqual({
-                id: 10,
+                id: '10',
                 email:
                     'usuario@teste.com'
             });
@@ -401,7 +404,8 @@ describe('UsuarioComponent', () => {
                 undefined,
                 undefined,
                 undefined,
-                NaN
+                undefined,
+                3
             );
         }
     );
@@ -417,7 +421,7 @@ describe('UsuarioComponent', () => {
 
             component.formulario =
                 component.campos({
-                    id: 10,
+                    id: '10',
                     email:
                         'usuario@teste.com',
                     status:
@@ -426,7 +430,7 @@ describe('UsuarioComponent', () => {
 
             component.lista = [
                 {
-                    id: 10,
+                    id: '10',
                     email:
                         'usuario@teste.com',
                     status:
@@ -456,7 +460,7 @@ describe('UsuarioComponent', () => {
             ).toBe(0);
 
             organizacaoProntaSubject.next({
-                id: 2,
+                id: '2',
                 nome:
                     'Organização 2'
             });
@@ -489,7 +493,8 @@ describe('UsuarioComponent', () => {
                 undefined,
                 undefined,
                 undefined,
-                NaN
+                undefined,
+                3
             );
         }
     );
@@ -505,7 +510,7 @@ describe('UsuarioComponent', () => {
 
             component.formulario =
                 component.campos({
-                    id: 10,
+                    id: '10',
                     email:
                         'usuario@teste.com',
                     status:
@@ -514,7 +519,7 @@ describe('UsuarioComponent', () => {
 
             component.lista = [
                 {
-                    id: 10,
+                    id: '10',
                     email:
                         'usuario@teste.com',
                     status:
@@ -566,7 +571,7 @@ describe('UsuarioComponent', () => {
                 .and
                 .returnValue(
                     of({
-                        id: 10,
+                        id: '10',
                         email:
                             'usuario@teste.com',
                         status:
@@ -574,13 +579,13 @@ describe('UsuarioComponent', () => {
                     }) as never
                 );
 
-            component.botaoVisualizar(10);
+            component.botaoVisualizar('10');
 
             expect(
                 baseServiceMock.detalhar
             ).toHaveBeenCalledOnceWith(
                 'usuario',
-                10
+                '10'
             );
 
             expect(
@@ -604,7 +609,7 @@ describe('UsuarioComponent', () => {
                 component.formulario
                     .getRawValue()
             ).toEqual({
-                id: 10,
+                id: '10',
                 email:
                     'usuario@teste.com'
             });
@@ -634,7 +639,7 @@ describe('UsuarioComponent', () => {
 
             component.formulario =
                 component.campos({
-                    id: 10,
+                    id: '10',
                     email:
                         'usuario@teste.com',
                     status:
@@ -723,13 +728,13 @@ describe('UsuarioComponent', () => {
                     .podeGerenciarPerfis
             ).toBeTrue();
 
-            component.botaoPerfis(10);
+            component.botaoPerfis('10');
 
             expect(
                 routerMock.navigate
             ).toHaveBeenCalledOnceWith([
                 '/acesso/usuarios',
-                10,
+                '10',
                 'perfis'
             ]);
         }
@@ -744,7 +749,7 @@ describe('UsuarioComponent', () => {
                     .podeGerenciarPerfis
             ).toBeFalse();
 
-            component.botaoPerfis(10);
+            component.botaoPerfis('10');
 
             expect(
                 routerMock.navigate
@@ -839,13 +844,13 @@ describe('UsuarioComponent', () => {
                     .podeGerenciarEmpresas
             ).toBeTrue();
 
-            component.botaoEmpresas(10);
+            component.botaoEmpresas('10');
 
             expect(
                 routerMock.navigate
             ).toHaveBeenCalledOnceWith([
                 '/acesso/usuarios',
-                10,
+                '10',
                 'empresas'
             ]);
         }
@@ -860,7 +865,7 @@ describe('UsuarioComponent', () => {
                     .podeGerenciarEmpresas
             ).toBeFalse();
 
-            component.botaoEmpresas(10);
+            component.botaoEmpresas('10');
 
             expect(
                 routerMock.navigate
@@ -879,14 +884,14 @@ describe('UsuarioComponent', () => {
 
             component.botaoAcaoExtra({
                 chave: 'perfis',
-                id: 10
+                id: '10'
             });
 
             expect(
                 routerMock.navigate
             ).toHaveBeenCalledOnceWith([
                 '/acesso/usuarios',
-                10,
+                '10',
                 'perfis'
             ]);
         }
@@ -903,14 +908,14 @@ describe('UsuarioComponent', () => {
 
             component.botaoAcaoExtra({
                 chave: 'empresas',
-                id: 10
+                id: '10'
             });
 
             expect(
                 routerMock.navigate
             ).toHaveBeenCalledOnceWith([
                 '/acesso/usuarios',
-                10,
+                '10',
                 'empresas'
             ]);
         }
@@ -927,7 +932,7 @@ describe('UsuarioComponent', () => {
 
             component.botaoAcaoExtra({
                 chave: 'desconhecida',
-                id: 10
+                id: '10'
             });
 
             expect(
@@ -935,6 +940,86 @@ describe('UsuarioComponent', () => {
             ).not.toHaveBeenCalled();
         }
     );
+
+    describe('Listagem após revogação de acesso', () => {
+        function consultar() {
+            const resposta = new Subject<{content: {id: string}[]; totalElements: number}>();
+            baseServiceMock.listar.and.returnValue(
+                resposta.asObservable() as unknown as ReturnType<BaseService['listar']>
+            );
+            component.carregarLista();
+            expect(resposta.observed).toBeTrue();
+            return resposta;
+        }
+
+        beforeEach(() => {
+            baseServiceMock.listar.calls.reset();
+            spyOn(component, 'atualizaGrid');
+        });
+
+        it('limpa lista e total após 403 sem atualizar o grid nem duplicar o alerta', () => {
+            const carga = consultar();
+            const registro = {id: '10'};
+            carga.next({content: [registro], totalElements: 8});
+            carga.complete();
+            expect(component.lista[0]).toBe(registro);
+            expect(component.totalRegistros).toBe(8);
+
+            consultar().error(new HttpErrorResponse({status: 403}));
+
+            expect(component.lista).toEqual([]);
+            expect(component.totalRegistros).toBe(0);
+            expect(component.atualizaGrid).toHaveBeenCalledTimes(1);
+            expect(baseServiceMock.listar).toHaveBeenCalledTimes(2);
+            expect(toastrMock.error).not.toHaveBeenCalled();
+            expect(routerMock.navigate).not.toHaveBeenCalled();
+        });
+
+        it('impede que um sucesso antigo reponha os dados após o 403 vigente', () => {
+            const anterior = consultar();
+            const atual = consultar();
+            expect(anterior.observed).toBeFalse();
+
+            atual.error(new HttpErrorResponse({status: 403}));
+            anterior.next({content: [{id: '10'}], totalElements: 1});
+
+            expect(component.lista).toEqual([]);
+            expect(component.totalRegistros).toBe(0);
+            expect(component.atualizaGrid).not.toHaveBeenCalled();
+        });
+
+        it('impede que um 403 antigo apague a resposta autorizada vigente', () => {
+            const anterior = consultar();
+            const atual = consultar();
+            expect(anterior.observed).toBeFalse();
+            const registro = {id: '20'};
+
+            atual.next({content: [registro], totalElements: 9});
+            atual.complete();
+            anterior.error(new HttpErrorResponse({status: 403}));
+
+            expect(component.lista[0]).toBe(registro);
+            expect(component.totalRegistros).toBe(9);
+            expect(component.atualizaGrid).toHaveBeenCalledTimes(1);
+        });
+
+        it('recupera os dados com uma nova consulta autorizada após o 403', () => {
+            consultar().error(new HttpErrorResponse({status: 403}));
+            expect(component.lista).toEqual([]);
+            expect(component.totalRegistros).toBe(0);
+            expect(baseServiceMock.listar).toHaveBeenCalledTimes(1);
+
+            const nova = consultar();
+            const registro = {id: '30'};
+            nova.next({content: [registro], totalElements: 5});
+            nova.complete();
+
+            expect(component.lista[0]).toBe(registro);
+            expect(component.totalRegistros).toBe(5);
+            expect(component.atualizaGrid).toHaveBeenCalledTimes(1);
+            expect(baseServiceMock.listar).toHaveBeenCalledTimes(2);
+        });
+    });
 
     function autorizar(
         permissaoAutorizada:

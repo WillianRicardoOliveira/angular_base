@@ -6,6 +6,7 @@ import {
 } from '@angular/router';
 import {
     catchError,
+    defaultIfEmpty,
     map,
     of,
     switchMap
@@ -78,6 +79,7 @@ export const AutenticacaoGuard = () => {
                     .carregarPermissoes()
             ),
             map(() => true),
+            defaultIfEmpty(false),
             catchError(() => of(false))
         );
 };

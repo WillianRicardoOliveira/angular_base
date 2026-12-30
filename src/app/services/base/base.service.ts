@@ -25,7 +25,7 @@ export class BaseService {
         size?: number,
         sort?: string,
         filtro?: string,
-        outroId?: number,
+        outroId?: string,
         minimoCaracteresPesquisa = 3
     ): Observable<any[]> {
         let params = new HttpParams();
@@ -63,13 +63,13 @@ export class BaseService {
         );
     }
 
-    excluir(endPoint: string, id: number): Observable<any> {
+    excluir(endPoint: string, id: string): Observable<any> {
         return this.http.delete<any>(
             `${this.api}/${endPoint}/${id}`
         );
     }
 
-    detalhar(endPoint: string, id: number): Observable<any> {
+    detalhar(endPoint: string, id: string): Observable<any> {
         return this.http.get<any>(
             `${this.api}/${endPoint}/${id}`
         );
@@ -96,7 +96,7 @@ export class BaseService {
         }
     }
 
-    inativar(endPoint: string, id: number) {
+    inativar(endPoint: string, id: string) {
         return this.excluir(endPoint, id);
     }
 }

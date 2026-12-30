@@ -15,26 +15,26 @@ describe('CadastroProdutoComponent', () => {
     let component: CadastroProdutoComponent;
     let api: jasmine.SpyObj<BaseService>;
     let autorizacao: jasmine.SpyObj<AutorizacaoService>;
-    let contexto: BehaviorSubject<{ id: number; nome: string } | null>;
+    let contexto: BehaviorSubject<{ id: string; nome: string } | null>;
     const produto: ProdutoDetalhe = {
         estocavel: false,
-        id: 1,
+        id: '1',
         codigo: '9007199254740993',
         nome: 'Motor',
         descricao: null,
         status: 'ATIVO',
-        unidadeMedida: 7,
+        unidadeMedida: '7',
         codigoUnidadeMedida: 'UN',
         descricaoUnidadeMedida: 'Unidade'
     };
 
     beforeEach(async () => {
-        contexto = new BehaviorSubject({ id: 1, nome: 'Organização 1' });
+        contexto = new BehaviorSubject({ id: '1', nome: 'Organização 1' });
         api = jasmine.createSpyObj('BaseService', ['listar', 'detalhar', 'cadastrar', 'atualizar', 'excluir']);
         api.listar.and.callFake((endPoint: string) => {
             if (endPoint === 'cadastro/unidade-medida') {
                 return of([{
-                    id: 7,
+                    id: '7',
                     codigo: 'UN',
                     descricao: 'Unidade'
                 }]);
@@ -76,7 +76,7 @@ describe('CadastroProdutoComponent', () => {
         expect(form.get('unidadeMedida')?.hasError('required')).toBeTrue();
         expect(form.valid).toBeFalse();
 
-        form.patchValue({ unidadeMedida: 7 });
+        form.patchValue({ unidadeMedida: '7' });
         expect(form.valid).toBeTrue();
         form.patchValue({ nome: 'A'.repeat(100), descricao: 'B'.repeat(250) });
         expect(form.valid).toBeTrue();
@@ -95,13 +95,13 @@ describe('CadastroProdutoComponent', () => {
         });
 
         expect(component.podeEditar).toBeFalse();
-        expect(component.formulario.get('unidadeMedida')?.value).toBe(7);
+        expect(component.formulario.get('unidadeMedida')?.value).toBe('7');
         component.salvar();
 
         expect(api.cadastrar).toHaveBeenCalledWith('cadastro/produto', {
             nome: 'Motor',
             descricao: 'Descrição',
-            unidadeMedida: 7
+            unidadeMedida: '7'
         });
     });
 
@@ -110,20 +110,20 @@ describe('CadastroProdutoComponent', () => {
             chave === ChavePermissao.ProdutoDetalhar || chave === ChavePermissao.ProdutoEditar);
         const unidadesPendentes = new Subject<UnidadeMedida[]>();
         api.listar.withArgs('cadastro/unidade-medida').and.returnValue(unidadesPendentes);
-        component.botaoEditar(1);
-        unidadesPendentes.next([{ id: 9, codigo: 'UN', descricao: 'Unidade' }]);
+        component.botaoEditar('1');
+        unidadesPendentes.next([{ id: '9', codigo: 'UN', descricao: 'Unidade' }]);
         expect(component.podeEditar).toBeTrue();
         expect(component.formulario.enabled).toBeTrue();
-        expect(component.formulario.get('unidadeMedida')?.value).toBe(7);
+        expect(component.formulario.get('unidadeMedida')?.value).toBe('7');
         expect(component.codigoConsulta).toBe('9007199254740993');
         expect(component.formulario.contains('codigo')).toBeFalse();
         component.formulario.patchValue({ nome: 'Motor novo' });
         component.salvar();
         expect(api.atualizar).toHaveBeenCalledWith('cadastro/produto', {
-            id: 1,
+            id: '1',
             nome: 'Motor novo',
             descricao: null,
-            unidadeMedida: 7
+            unidadeMedida: '7'
         });
     });
 
@@ -163,13 +163,13 @@ describe('CadastroProdutoComponent', () => {
     it('somente DETALHAR permite consultar a unidade, sem abrir edição ou salvar', () => {
         autorizacao.possuiPermissao.and.callFake(chave => chave === ChavePermissao.ProdutoDetalhar);
         expect(component.podeEditar).toBeFalse();
-        component.botaoEditar(1);
+        component.botaoEditar('1');
         expect(api.detalhar).not.toHaveBeenCalled();
-        component.botaoVisualizar(1);
+        component.botaoVisualizar('1');
 
         expect(component.formulario.disabled).toBeTrue();
         expect(component.unidadeMedidaConsulta).toEqual({
-            id: 7,
+            id: '7',
             codigo: 'UN',
             descricao: 'Unidade'
         });
@@ -195,7 +195,7 @@ describe('CadastroProdutoComponent', () => {
     it('somente EDITAR não permite abrir nem salvar edição sem DETALHAR', () => {
         autorizacao.possuiPermissao.and.callFake(chave => chave === ChavePermissao.ProdutoEditar);
         expect(component.podeEditar).toBeFalse();
-        component.botaoEditar(1);
+        component.botaoEditar('1');
         expect(component.isFormulario).toBeFalse();
         expect(api.detalhar).not.toHaveBeenCalled();
         component.formulario = component.campos(produto);
@@ -208,8 +208,8 @@ describe('CadastroProdutoComponent', () => {
         autorizacao.possuiPermissao.and.returnValue(false);
         expect(component.podeEditar).toBeFalse();
         expect(component.podeDetalhar).toBeFalse();
-        component.botaoEditar(1);
-        component.botaoVisualizar(1);
+        component.botaoEditar('1');
+        component.botaoVisualizar('1');
         expect(component.isFormulario).toBeFalse();
         expect(api.detalhar).not.toHaveBeenCalled();
     });
@@ -232,14 +232,14 @@ describe('CadastroProdutoComponent', () => {
     it('preserva filtro, página, tamanho e resultados ao cancelar o formulário', () => {
         api.listar.and.callFake((endPoint: string) => {
             if (endPoint === 'cadastro/unidade-medida') {
-                return of([{ id: 7, codigo: 'UN', descricao: 'Unidade' }]);
+                return of([{ id: '7', codigo: 'UN', descricao: 'Unidade' }]);
             }
 
             return of({ content: [produto], totalElements: 60 }) as never;
         });
         component.pesquisar('Motor');
         component.quantidadePorPagina({ page: 1, size: 20 });
-        component.botaoEditar(1);
+        component.botaoEditar('1');
         component.cancelar();
         expect(component.isLista).toBeTrue();
         expect(component.paginacao).toEqual({ pageIndex: 1, pageSize: 20 });
@@ -252,13 +252,13 @@ describe('CadastroProdutoComponent', () => {
     it('recarrega a página atual com o mesmo tamanho ao salvar o formulário', () => {
         api.listar.and.callFake((endPoint: string) => {
             if (endPoint === 'cadastro/unidade-medida') {
-                return of([{ id: 7, codigo: 'UN', descricao: 'Unidade' }]);
+                return of([{ id: '7', codigo: 'UN', descricao: 'Unidade' }]);
             }
 
             return of({ content: [produto], totalElements: 60 }) as never;
         });
         component.quantidadePorPagina({ page: 1, size: 20 });
-        component.botaoEditar(1);
+        component.botaoEditar('1');
         api.listar.calls.reset();
         component.salvar();
         expect(api.listar).toHaveBeenCalledOnceWith('cadastro/produto', 1, 20, undefined, '', undefined, 1);
@@ -274,7 +274,7 @@ describe('CadastroProdutoComponent', () => {
             of({ content: [], totalElements: 20 }) as never,
             of({ content: [produto], totalElements: 20 }) as never
         );
-        component.botaoExcluir(1);
+        component.botaoExcluir('1');
         expect(api.listar.calls.allArgs()).toEqual([
             ['cadastro/produto', 1, 20, undefined, '', undefined, 1],
             ['cadastro/produto', 0, 20, undefined, '', undefined, 1]
@@ -317,16 +317,16 @@ describe('CadastroProdutoComponent', () => {
         );
 
         component.carregarLista();
-        component.botaoEditar(1);
+        component.botaoEditar('1');
 
         api.listar.and.returnValue(
             of({ content: [], totalElements: 0 }) as never
         );
-        contexto.next({ id: 2, nome: 'Organização 2' });
+        contexto.next({ id: '2', nome: 'Organização 2' });
 
         anterior.next({ content: [produto], totalElements: 1 });
         unidadesAnteriores.next([
-            { id: 7, codigo: 'UN', descricao: 'Unidade' }
+            { id: '7', codigo: 'UN', descricao: 'Unidade' }
         ]);
         detalheAnterior.next(produto);
 
@@ -354,10 +354,10 @@ describe('CadastroProdutoComponent', () => {
         autorizacao.possuiPermissao.and.callFake(chave => chave !== ChavePermissao.ProdutoCriar);
         component.botaoAdicionar();
         expect(component.isFormulario).toBeFalse();
-        component.botaoExcluir(1);
+        component.botaoExcluir('1');
         expect(api.excluir).not.toHaveBeenCalled();
         component.lista = [produto];
-        component.botaoExcluir(1);
-        expect(api.excluir).toHaveBeenCalledWith('cadastro/produto', 1);
+        component.botaoExcluir('1');
+        expect(api.excluir).toHaveBeenCalledWith('cadastro/produto', '1');
     });
 });

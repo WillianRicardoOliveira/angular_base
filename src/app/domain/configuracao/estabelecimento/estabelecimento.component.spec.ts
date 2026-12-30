@@ -96,14 +96,14 @@ describe('EstabelecimentoComponent', () => {
     };
 
     const empresa: Empresa = {
-        id: 1,
+        id: '1',
         nome: 'Empresa Exemplo',
         status: 'ATIVO'
     };
 
     const estabelecimento: Estabelecimento = {
-        id: 10,
-        idEmpresa: 1,
+        id: '10',
+        idEmpresa: '1',
         empresa: 'Empresa Exemplo',
         nome: 'Estabelecimento Exemplo',
         tipo: 'FILIAL',
@@ -139,7 +139,7 @@ describe('EstabelecimentoComponent', () => {
             new BehaviorSubject<
                 OrganizacaoDisponivel | null
             >({
-                id: 1,
+                id: '1',
                 nome: 'Organizacao Principal'
             });
 
@@ -617,7 +617,7 @@ describe('EstabelecimentoComponent', () => {
                 component.formulario
                     .get('idEmpresa')
                     ?.value
-            ).toBe(1);
+            ).toBe('1');
 
             expect(component.empresaNome)
                 .toBe('Empresa Exemplo');
@@ -774,7 +774,7 @@ describe('EstabelecimentoComponent', () => {
             component.botaoAdicionar();
 
             component.formulario.patchValue({
-                idEmpresa: 1,
+                idEmpresa: '1',
                 nome: 'Estabelecimento Exemplo',
                 tipo: 'FILIAL',
                 pais: 'br',
@@ -788,7 +788,7 @@ describe('EstabelecimentoComponent', () => {
 
             expect(serviceMock.cadastrar)
                 .toHaveBeenCalledOnceWith({
-                    idEmpresa: 1,
+                    idEmpresa: '1',
                     nome: 'Estabelecimento Exemplo',
                     tipo: 'FILIAL',
                     pais: 'BR',
@@ -838,7 +838,7 @@ describe('EstabelecimentoComponent', () => {
             component.botaoAdicionar();
 
             component.formulario.patchValue({
-                idEmpresa: 1,
+                idEmpresa: '1',
                 nome: 'Estabelecimento Exemplo',
                 tipo: 'FILIAL',
                 pais: 'BR'
@@ -870,10 +870,10 @@ describe('EstabelecimentoComponent', () => {
                             .EstabelecimentoEditar
                 );
 
-            component.botaoEditar(10);
+            component.botaoEditar('10');
 
             expect(serviceMock.detalhar)
-                .toHaveBeenCalledOnceWith(10);
+                .toHaveBeenCalledOnceWith('10');
 
             expect(component.isLista)
                 .toBeFalse();
@@ -891,8 +891,8 @@ describe('EstabelecimentoComponent', () => {
                 component.formulario
                     .getRawValue()
             ).toEqual({
-                id: 10,
-                idEmpresa: 1,
+                id: '10',
+                idEmpresa: '1',
                 nome: 'Estabelecimento Exemplo',
                 tipo: 'FILIAL',
                 pais: 'BR',
@@ -919,7 +919,7 @@ describe('EstabelecimentoComponent', () => {
                             .EstabelecimentoEditar
                 );
 
-            component.botaoEditar(10);
+            component.botaoEditar('10');
 
             component.formulario.patchValue({
                 nome: 'Estabelecimento Atualizado',
@@ -935,7 +935,7 @@ describe('EstabelecimentoComponent', () => {
 
             expect(serviceMock.atualizar)
                 .toHaveBeenCalledOnceWith({
-                    id: 10,
+                    id: '10',
                     nome: 'Estabelecimento Atualizado',
                     tipo: 'MATRIZ',
                     pais: 'BR',
@@ -971,10 +971,10 @@ describe('EstabelecimentoComponent', () => {
                             .EstabelecimentoDetalhar
                 );
 
-            component.botaoVisualizar(10);
+            component.botaoVisualizar('10');
 
             expect(serviceMock.detalhar)
-                .toHaveBeenCalledOnceWith(10);
+                .toHaveBeenCalledOnceWith('10');
 
             expect(component.isVisualizacao)
                 .toBeTrue();
@@ -1008,10 +1008,10 @@ describe('EstabelecimentoComponent', () => {
 
             serviceMock.listar.calls.reset();
 
-            component.botaoExcluir(10);
+            component.botaoExcluir('10');
 
             expect(serviceMock.excluir)
-                .toHaveBeenCalledOnceWith(10);
+                .toHaveBeenCalledOnceWith('10');
 
             expect(serviceMock.listar)
                 .toHaveBeenCalledOnceWith(
@@ -1029,7 +1029,7 @@ describe('EstabelecimentoComponent', () => {
     it(
         'nao deve excluir sem permissao',
         () => {
-            component.botaoExcluir(10);
+            component.botaoExcluir('10');
 
             expect(serviceMock.excluir)
                 .not.toHaveBeenCalled();
@@ -1100,7 +1100,7 @@ describe('EstabelecimentoComponent', () => {
             paisServiceMock.listar.calls.reset();
 
             organizacaoProntaSubject.next({
-                id: 2,
+                id: '2',
                 nome: 'Organizacao Filial'
             });
 
@@ -1288,7 +1288,7 @@ describe('EstabelecimentoComponent', () => {
                 )
             );
 
-            component.botaoEditar(10);
+            component.botaoEditar('10');
 
             expect(toastrMock.error)
                 .toHaveBeenCalled();
@@ -1311,7 +1311,7 @@ describe('EstabelecimentoComponent', () => {
             component.botaoAdicionar();
 
             component.formulario.patchValue({
-                idEmpresa: 1,
+                idEmpresa: '1',
                 nome: 'Estabelecimento Exemplo',
                 tipo: 'FILIAL',
                 pais: 'BR'
@@ -1337,7 +1337,7 @@ describe('EstabelecimentoComponent', () => {
                 )
             );
 
-            component.botaoEditar(10);
+            component.botaoEditar('10');
             component.salvar();
 
             expect(toastrMock.error)
@@ -1358,7 +1358,7 @@ describe('EstabelecimentoComponent', () => {
                 )
             );
 
-            component.botaoExcluir(10);
+            component.botaoExcluir('10');
 
             expect(toastrMock.error)
                 .toHaveBeenCalled();

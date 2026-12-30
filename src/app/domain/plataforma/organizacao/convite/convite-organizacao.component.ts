@@ -213,7 +213,7 @@ export class ConviteOrganizacaoComponent
     }
 
     botaoVisualizar(
-        id: number
+        id: string
     ): void {
         if (!this.podeDetalhar) {
             return;

@@ -1,8 +1,10 @@
 export interface TokenPayload {
-    id: number;
+    id: string;
     sub: string;
     jti: string;
     origem: 'PLATAFORMA' | 'TENANT';
+    versaoIds?: '2';
+    tenantId?: string;
     iss: string;
     exp: number;
 }

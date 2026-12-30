@@ -201,7 +201,7 @@ export class UsuarioComponent extends Base {
     }
 
     botaoPerfis(
-        id: number
+        id: string
     ): void {
         if (!this.podeGerenciarPerfis) {
             return;
@@ -215,7 +215,7 @@ export class UsuarioComponent extends Base {
     }
 
     botaoEmpresas(
-        id: number
+        id: string
     ): void {
         if (!this.podeGerenciarEmpresas) {
             return;

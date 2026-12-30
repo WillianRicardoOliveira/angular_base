@@ -11,6 +11,7 @@ import {
 import {
     Router
 } from '@angular/router';
+import {ToastrService} from 'ngx-toastr';
 import {
     of,
     throwError
@@ -45,6 +46,7 @@ describe('UserComponent', () => {
     let usuarioAutenticadoServiceMock:
         jasmine.SpyObj<UsuarioAutenticadoService>;
 
+    let aviso: jasmine.Spy;
     let routerMock:
         jasmine.SpyObj<Router>;
 
@@ -53,7 +55,7 @@ describe('UserComponent', () => {
             autenticacaoServiceMock =
                 jasmine.createSpyObj<AutenticacaoService>(
                     'AutenticacaoService',
-                    ['logout']
+                    ['logout', 'limparSessaoLocal']
                 );
 
             microsoftSsoServiceMock =
@@ -65,14 +67,16 @@ describe('UserComponent', () => {
             usuarioAutenticadoServiceMock =
                 jasmine.createSpyObj<UsuarioAutenticadoService>(
                     'UsuarioAutenticadoService',
-                    ['retornarUser']
+                    ['retornarUser', 'retornarGeracaoSessao', 'sessaoAtual']
                 );
 
+            usuarioAutenticadoServiceMock.sessaoAtual.and.returnValue(true);
             usuarioAutenticadoServiceMock
                 .retornarUser
                 .and.returnValue(
                     of({
-                        id: 1,
+                        id: '1',
+                        origem: 'PLATAFORMA' as const,
                         sub:
                             'willian.oliveira@alta-brasil.com',
                         jti: 'jti-token',
@@ -93,11 +97,13 @@ describe('UserComponent', () => {
                     ['navigate']
                 );
 
+            aviso = jasmine.createSpy('aviso');
             TestBed.configureTestingModule({
                 declarations: [
                     UserComponent
                 ],
                 providers: [
+                    {provide: ToastrService, useValue: {warning: aviso}},
                     {
                         provide:
                             AutenticacaoService,
@@ -176,6 +182,24 @@ describe('UserComponent', () => {
         ).toBe('U');
     });
 
+    it('deve evitar navegação se a sessão mudar durante a limpeza do MSAL', fakeAsync(() => {
+        autenticacaoServiceMock.logout.and.returnValue(of(undefined));
+        microsoftSsoServiceMock.limparCacheLocal.and.callFake(() => Promise.resolve());
+        component.logout();
+        usuarioAutenticadoServiceMock.sessaoAtual.and.returnValue(false);
+        const atual = microsoftSsoServiceMock.limparCacheLocal.calls.mostRecent().args[0];
+        expect(atual()).toBeFalse();
+        flushMicrotasks();
+        expect(microsoftSsoServiceMock.limparCacheLocal).toHaveBeenCalledTimes(1);
+        expect(routerMock.navigate).not.toHaveBeenCalled();
+
+        component.logout();
+        expect(autenticacaoServiceMock.limparSessaoLocal).toHaveBeenCalledTimes(1);
+        expect(autenticacaoServiceMock.logout).toHaveBeenCalledTimes(1);
+        expect(microsoftSsoServiceMock.limparCacheLocal).toHaveBeenCalledTimes(1);
+        expect(routerMock.navigate).toHaveBeenCalledOnceWith(['/login']);
+    }));
+
     it('deve executar logout, limpar o MSAL e redirecionar', fakeAsync(() => {
         autenticacaoServiceMock
             .logout
@@ -216,6 +240,7 @@ describe('UserComponent', () => {
             );
 
         component.logout();
+        expect(aviso).toHaveBeenCalledOnceWith(jasmine.stringContaining('não confirmou'));
 
         flushMicrotasks();
 

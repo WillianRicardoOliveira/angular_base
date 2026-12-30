@@ -1,6 +1,6 @@
 import {Injectable, Injector} from '@angular/core';
 import {MsalService} from '@azure/msal-angular';
-import {defer, map, Observable, switchMap, tap} from 'rxjs';
+import {defer, filter, map, Observable, switchMap, tap} from 'rxjs';
 
 import {
     requisicaoLoginSso
@@ -14,18 +14,22 @@ export class MicrosoftSsoService {
 
     constructor(private readonly injector: Injector) {}
 
-    login(): Observable<string> {
+    login(atual: () => boolean = () => true): Observable<string> {
         return defer(() => this.obterMsal()).pipe(
+            filter(atual),
             switchMap(msal => msal.loginPopup(requisicaoLoginSso).pipe(
+                filter(atual),
                 tap(resultado => msal.instance.setActiveAccount(resultado.account)),
                 map(resultado => resultado.accessToken)
             ))
         );
     }
 
-    async limparCacheLocal(): Promise<void> {
+    async limparCacheLocal(atual: () => boolean = () => true): Promise<void> {
         const msal = await this.obterMsal();
-        await msal.instance.clearCache();
+        if (atual()) {
+            await msal.instance.clearCache();
+        }
     }
 
     private obterMsal(): Promise<MsalService> {

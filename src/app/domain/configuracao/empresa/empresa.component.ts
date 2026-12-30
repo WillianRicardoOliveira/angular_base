@@ -139,7 +139,7 @@ export class EmpresaComponent extends Base {
     private cadastroInicial = false;
 
     private idEmpresaAtualFormulario:
-        number | null = null;
+        string | null = null;
 
     paises: Pais[] = [];
 
@@ -493,7 +493,7 @@ export class EmpresaComponent extends Base {
     }
 
     protected override aposExcluir(
-        _id: number
+        _id: string
     ): boolean {
         this.configuracaoInicialService
             .recarregar()
@@ -728,6 +728,10 @@ export class EmpresaComponent extends Base {
             );
         }
 
+        if (this.isVisualizacao) {
+            return;
+        }
+
         paisControl
             .valueChanges
             .pipe(
@@ -811,8 +815,16 @@ export class EmpresaComponent extends Base {
         tiposDocumentoFiscal:
             TipoDocumentoFiscalOpcao[]
     ): void {
+        if (formulario.disabled && formulario !== this.formulario) {
+            return;
+        }
+
         this.tiposDocumentoFiscal =
             tiposDocumentoFiscal;
+
+        if (this.isVisualizacao || formulario.disabled) {
+            return;
+        }
 
         const tipoDocumentoFiscalControl =
             formulario.get(
@@ -849,8 +861,7 @@ export class EmpresaComponent extends Base {
 
         if (
             !tipoDocumentoFiscalControl.value &&
-            tiposDocumentoFiscal.length === 1 &&
-            !this.isVisualizacao
+            tiposDocumentoFiscal.length === 1
         ) {
             tipoDocumentoFiscalControl
                 .setValue(

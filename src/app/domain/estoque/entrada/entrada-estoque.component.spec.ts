@@ -14,23 +14,23 @@ describe('EntradaEstoqueComponent', () => {
     let component: EntradaEstoqueComponent;
     let service: jasmine.SpyObj<EntradaEstoqueService>;
     let autorizacao: jasmine.SpyObj<AutorizacaoService>;
-    let organizacao: BehaviorSubject<{ id: number }>;
+    let organizacao: BehaviorSubject<{ id: string }>;
 
     const dados = {
-        idEstabelecimento: 1,
-        idProduto: 2,
+        idEstabelecimento: '1',
+        idProduto: '2',
         quantidade: '1.250000',
         referenciaOrigem: 'Documento 3'
     };
     const confirmacao: EntradaEstoqueConfirmada = {
         ...dados,
-        id: 4,
-        idUnidadeMedida: 5,
+        id: '4',
+        idUnidadeMedida: '5',
         registradoEm: '2026-12-11T10:00:00'
     };
 
     beforeEach(() => {
-        organizacao = new BehaviorSubject({ id: 10 });
+        organizacao = new BehaviorSubject({ id: '10' });
         service = jasmine.createSpyObj<EntradaEstoqueService>('EntradaEstoqueService', ['registrar', 'pesquisarProdutos', 'listarEstabelecimentos']);
         service.listarEstabelecimentos.and.returnValue(of([{ id: dados.idEstabelecimento, nome: 'Matriz' }]));
         autorizacao = jasmine.createSpyObj<AutorizacaoService>('AutorizacaoService', ['possuiPermissao']);
@@ -67,7 +67,7 @@ describe('EntradaEstoqueComponent', () => {
 
     it('exibe o atalho de saldo apenas com a permissão e usa os IDs da confirmação', () => {
         autorizacao.possuiPermissao.and.returnValue(false);
-        const entradaConfirmada = { ...confirmacao, idEstabelecimento: 31, idProduto: 32 };
+        const entradaConfirmada = { ...confirmacao, idEstabelecimento: '31', idProduto: '32' };
         service.registrar.and.returnValue(of(entradaConfirmada));
         component.registrar();
         fixture.detectChanges();
@@ -77,6 +77,7 @@ describe('EntradaEstoqueComponent', () => {
         expect(tela.querySelector(seletorAtalho)).toBeNull();
 
         autorizacao.possuiPermissao.and.callFake(chave => chave === ChavePermissao.EstoqueConsultar);
+        fixture.changeDetectorRef.markForCheck();
         fixture.detectChanges();
 
         const atalho = tela.querySelector<HTMLAnchorElement>(seletorAtalho);
@@ -86,7 +87,8 @@ describe('EntradaEstoqueComponent', () => {
         expect(parametros.get('idProduto')).toBe('32');
         expect(parametros.get('idOrganizacao')).toBe('10');
 
-        organizacao.next({ id: 20 });
+        organizacao.next({ id: '20' });
+        fixture.changeDetectorRef.markForCheck();
         fixture.detectChanges();
 
         expect(tela.querySelector(seletorAtalho)).toBeNull();
@@ -154,14 +156,14 @@ describe('EntradaEstoqueComponent', () => {
 
     it('descarta os estabelecimentos da organização anterior ao trocar de contexto', () => {
         const respostaAnterior = new Subject<EstabelecimentoParaEntrada[]>();
-        const opcoesAtuais = [{ id: 22, nome: 'Estabelecimento atual' }];
+        const opcoesAtuais = [{ id: '22', nome: 'Estabelecimento atual' }];
         service.listarEstabelecimentos.and.returnValues(respostaAnterior, of(opcoesAtuais));
 
-        organizacao.next({ id: 20 });
+        organizacao.next({ id: '20' });
         expect(component.carregandoEstabelecimentos).toBeTrue();
 
-        organizacao.next({ id: 30 });
-        respostaAnterior.next([{ id: 12, nome: 'Estabelecimento anterior' }]);
+        organizacao.next({ id: '30' });
+        respostaAnterior.next([{ id: '12', nome: 'Estabelecimento anterior' }]);
         respostaAnterior.complete();
 
         expect(component.estabelecimentos).toEqual(opcoesAtuais);
@@ -187,7 +189,7 @@ describe('EntradaEstoqueComponent', () => {
 
     it('exige nova seleção de produto após trocar de página antes de registrar', () => {
         const primeiroProduto = { id: dados.idProduto, codigo: '002', nome: 'Motor', codigoUnidadeMedida: 'UN' };
-        const proximoProduto = { id: 9, codigo: '009', nome: 'Correia', codigoUnidadeMedida: 'M' };
+        const proximoProduto = { id: '9', codigo: '009', nome: 'Correia', codigoUnidadeMedida: 'M' };
         service.pesquisarProdutos.and.returnValues(
             of({ content: [primeiroProduto], totalElements: 2, page: 0, size: 1 }),
             of({ content: [proximoProduto], totalElements: 2, page: 1, size: 1 })
@@ -219,10 +221,10 @@ describe('EntradaEstoqueComponent', () => {
         service.pesquisarProdutos.and.returnValues(respostaAnterior, of(pagina));
 
         component.pesquisarProdutos('  Motor  ');
-        expect(service.pesquisarProdutos).toHaveBeenCalledWith(1, 'Motor', 0);
+        expect(service.pesquisarProdutos).toHaveBeenCalledWith('1', 'Motor', 0);
         expect(component.carregandoProdutos).toBeTrue();
 
-        component.formulario.controls.idEstabelecimento.setValue(2);
+        component.formulario.controls.idEstabelecimento.setValue('2');
         respostaAnterior.next(pagina);
         respostaAnterior.complete();
 
@@ -231,7 +233,7 @@ describe('EntradaEstoqueComponent', () => {
         expect(component.carregandoProdutos).toBeFalse();
 
         component.pesquisarProdutos('Motor');
-        expect(service.pesquisarProdutos).toHaveBeenCalledWith(2, 'Motor', 0);
+        expect(service.pesquisarProdutos).toHaveBeenCalledWith('2', 'Motor', 0);
         expect(component.paginaProdutos).toEqual(pagina);
     });
 
@@ -241,7 +243,7 @@ describe('EntradaEstoqueComponent', () => {
         component.registrar();
         const chaveAnterior = service.registrar.calls.first().args[0].chaveIdempotencia;
 
-        organizacao.next({ id: 20 });
+        organizacao.next({ id: '20' });
         respostaAnterior.next(confirmacao);
         respostaAnterior.complete();
 

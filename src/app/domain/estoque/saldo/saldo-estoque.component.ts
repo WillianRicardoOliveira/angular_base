@@ -1,3 +1,4 @@
+import {identificadorValido} from '@/core/identificador';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -27,7 +28,7 @@ export class SaldoEstoqueComponent {
     private readonly autorizacao = inject(AutorizacaoService);
     private readonly chavesEstorno = new Map<string, string>();
     private envioEstorno?: Subscription;
-    private idOrganizacao: number | null = null;
+    private idOrganizacao: string | null = null;
     private consultaEstabelecimentos?: Subscription;
     private consultaProdutos?: Subscription;
     private filtroProdutosAplicado = '';
@@ -36,14 +37,14 @@ export class SaldoEstoqueComponent {
     private filtrosHistoricoAplicados = { referencia: '', dataInicial: '', dataFinal: '' };
 
     readonly formulario = this.builder.group({
-        idEstabelecimento: this.builder.control<number | null>(null, Validators.required),
-        idProduto: this.builder.control<number | null>(null, Validators.required)
+        idEstabelecimento: this.builder.control<string | null>(null, Validators.required),
+        idProduto: this.builder.control<string | null>(null, Validators.required)
     });
 
     readonly motivoEstorno = this.builder.nonNullable.control('', [
         Validators.required, Validators.pattern(/\S/), Validators.maxLength(250)
     ]);
-    entradaParaEstorno: number | null = null;
+    entradaParaEstorno: string | null = null;
     estornando = false;
     erroEstorno: string | null = null;
 
@@ -214,7 +215,7 @@ export class SaldoEstoqueComponent {
         return this.autorizacao.possuiPermissao(ChavePermissao.EstoqueEntradaEstornar);
     }
 
-    iniciarEstorno(idEntrada: number): void {
+    iniciarEstorno(idEntrada: string): void {
         if (!this.podeEstornar || this.estornando || !this.organizacaoPronta
             || !this.historico?.content.some(movimento =>
                 movimento.id === idEntrada && movimento.tipo === 'ENTRADA' && !movimento.entradaEstornada)) {
@@ -276,20 +277,20 @@ export class SaldoEstoqueComponent {
         this.erroHistorico = null;
     }
 
-    private lerDestinoInicial(): { idOrganizacao: number; idEstabelecimento: number; idProduto: number } | null {
+    private lerDestinoInicial(): { idOrganizacao: string; idEstabelecimento: string; idProduto: string } | null {
         const parametros = inject(ActivatedRoute).snapshot.queryParamMap;
-        const idOrganizacao = Number(parametros.get('idOrganizacao'));
-        const idEstabelecimento = Number(parametros.get('idEstabelecimento'));
-        const idProduto = Number(parametros.get('idProduto'));
-        if (!Number.isSafeInteger(idOrganizacao) || idOrganizacao <= 0
-            || !Number.isSafeInteger(idEstabelecimento) || idEstabelecimento <= 0
-            || !Number.isSafeInteger(idProduto) || idProduto <= 0) {
+        const idOrganizacao = parametros.get('idOrganizacao');
+        const idEstabelecimento = parametros.get('idEstabelecimento');
+        const idProduto = parametros.get('idProduto');
+        if (!identificadorValido(idOrganizacao)
+            || !identificadorValido(idEstabelecimento)
+            || !identificadorValido(idProduto)) {
             return null;
         }
         return { idOrganizacao, idEstabelecimento, idProduto };
     }
 
-    private selecionarDestinoInicial(destino: { idEstabelecimento: number; idProduto: number }): void {
+    private selecionarDestinoInicial(destino: { idEstabelecimento: string; idProduto: string }): void {
         const { idEstabelecimento, idProduto } = destino;
         if (this.formulario.controls.idEstabelecimento.value !== null) { return; }
         if (!this.estabelecimentos.some(estabelecimento => estabelecimento.id === idEstabelecimento)) {
@@ -310,7 +311,7 @@ export class SaldoEstoqueComponent {
             });
     }
 
-    private carregarEstabelecimentos(destinoInicial: { idEstabelecimento: number; idProduto: number } | null): void {
+    private carregarEstabelecimentos(destinoInicial: { idEstabelecimento: string; idProduto: string } | null): void {
         this.carregandoEstabelecimentos = true;
         this.consultaEstabelecimentos = this.service.listarEstabelecimentos()
             .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => { this.carregandoEstabelecimentos = false; }))

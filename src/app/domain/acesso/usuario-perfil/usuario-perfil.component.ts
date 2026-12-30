@@ -1,3 +1,4 @@
+import {identificadorValido} from '@/core/identificador';
 import {
     Component,
     DestroyRef,
@@ -130,7 +131,7 @@ export class UsuarioPerfilComponent
             DestroyRef
         );
 
-    idUsuario = 0;
+    idUsuario = '';
 
     pagina =
         'Perfis do usuário';
@@ -210,13 +211,10 @@ export class UsuarioPerfilComponent
                 .get('idUsuario');
 
         this.idUsuario =
-            Number(parametro);
+            parametro ?? '';
 
         if (
-            !Number.isInteger(
-                this.idUsuario
-            ) ||
-            this.idUsuario <= 0
+            !identificadorValido(this.idUsuario)
         ) {
             void this.router.navigate([
                 '/acesso/usuarios'
@@ -362,7 +360,7 @@ export class UsuarioPerfilComponent
     }
 
     validarCodigoAlvo(controle: AbstractControl): ValidationErrors | null {
-        if(Number.isInteger(controle.value) && controle.value > 0) {
+        if(identificadorValido(controle.value)) {
             return null;
         } else {
             return { codigoAlvoInvalido: true };
@@ -385,7 +383,7 @@ export class UsuarioPerfilComponent
             ],
             idPerfil: [
                 null,
-                Validators.required
+                [Validators.required, controle => identificadorValido(controle.value) ? null : {idInvalido: true}]
             ],
             tipoAbrangencia: [
                 'ORGANIZACAO',
@@ -424,7 +422,7 @@ export class UsuarioPerfilComponent
     }
 
     botaoVisualizar(
-        id: number
+        id: string
     ): void {
         if (!this.podeDetalhar) {
             return;
@@ -522,7 +520,7 @@ export class UsuarioPerfilComponent
     }
 
     botaoExcluir(
-        id: number
+        id: string
     ): void {
         if (!this.podeExcluir) {
             return;

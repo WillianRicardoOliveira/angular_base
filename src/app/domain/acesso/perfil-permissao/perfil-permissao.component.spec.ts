@@ -117,11 +117,11 @@ describe('PerfilPermissaoComponent', () => {
     };
 
     const vinculo = {
-        id: 5,
-        idPerfil: 3,
+        id: '5',
+        idPerfil: '3',
         perfil:
             'Administrador',
-        idPermissao: 10,
+        idPermissao: '10',
         permissao:
             'Listar usuários',
         chave:
@@ -135,7 +135,7 @@ describe('PerfilPermissaoComponent', () => {
             new BehaviorSubject<
                 OrganizacaoDisponivel | null
             >({
-                id: 1,
+                id: '1',
                 nome:
                     'Organização 1'
             });
@@ -323,13 +323,13 @@ describe('PerfilPermissaoComponent', () => {
 
             expect(
                 component.idPerfil
-            ).toBe(3);
+            ).toBe('3');
 
             expect(
                 serviceMock
                     .listarPorPerfil
             ).toHaveBeenCalledOnceWith(
-                3,
+                '3',
                 undefined,
                 undefined
             );
@@ -351,8 +351,8 @@ describe('PerfilPermissaoComponent', () => {
 
             component.formulario =
                 new FormBuilder().group({
-                    idPerfil: [3],
-                    idPermissao: [10]
+                    idPerfil: ['3'],
+                    idPermissao: ['10']
                 });
 
             component.lista = [
@@ -427,7 +427,7 @@ describe('PerfilPermissaoComponent', () => {
             ).not.toHaveBeenCalled();
 
             organizacaoProntaSubject.next({
-                id: 2,
+                id: '2',
                 nome:
                     'Organização 2'
             });
@@ -555,7 +555,7 @@ describe('PerfilPermissaoComponent', () => {
                 component.formulario
                     .getRawValue()
             ).toEqual({
-                idPerfil: 3,
+                idPerfil: '3',
                 idPermissao: null
             });
 
@@ -599,12 +599,12 @@ describe('PerfilPermissaoComponent', () => {
                     of(vinculo)
                 );
 
-            component.botaoVisualizar(5);
+            component.botaoVisualizar('5');
 
             expect(
                 serviceMock.detalhar
             ).toHaveBeenCalledOnceWith(
-                5
+                '5'
             );
 
             expect(
@@ -635,7 +635,7 @@ describe('PerfilPermissaoComponent', () => {
         'não deve detalhar sem permissão',
         () => {
 
-            component.botaoVisualizar(5);
+            component.botaoVisualizar('5');
 
             expect(
                 serviceMock.detalhar
@@ -663,15 +663,15 @@ describe('PerfilPermissaoComponent', () => {
 
             component.formulario
                 .get('idPermissao')
-                ?.setValue(10);
+                ?.setValue('10');
 
             component.salvar();
 
             expect(
                 serviceMock.cadastrar
             ).toHaveBeenCalledOnceWith({
-                idPerfil: 3,
-                idPermissao: 10
+                idPerfil: '3',
+                idPermissao: '10'
             });
 
             expect(
@@ -719,8 +719,8 @@ describe('PerfilPermissaoComponent', () => {
 
             component.formulario =
                 new FormBuilder().group({
-                    idPerfil: [3],
-                    idPermissao: [10]
+                    idPerfil: ['3'],
+                    idPermissao: ['10']
                 });
 
             component.salvar();
@@ -747,12 +747,12 @@ describe('PerfilPermissaoComponent', () => {
                     of(undefined)
                 );
 
-            component.botaoExcluir(5);
+            component.botaoExcluir('5');
 
             expect(
                 serviceMock.excluir
             ).toHaveBeenCalledOnceWith(
-                5
+                '5'
             );
 
             expect(
@@ -772,7 +772,7 @@ describe('PerfilPermissaoComponent', () => {
         'não deve excluir sem permissão',
         () => {
 
-            component.botaoExcluir(5);
+            component.botaoExcluir('5');
 
             expect(
                 serviceMock.excluir
@@ -794,7 +794,7 @@ describe('PerfilPermissaoComponent', () => {
                 serviceMock
                     .listarPorPerfil
             ).toHaveBeenCalledWith(
-                3,
+                '3',
                 2,
                 20
             );
@@ -814,7 +814,7 @@ describe('PerfilPermissaoComponent', () => {
 
             component.formulario
                 .get('idPermissao')
-                ?.setValue(10);
+                ?.setValue('10');
 
             component.cancelar();
 
@@ -931,7 +931,7 @@ describe('PerfilPermissaoComponent', () => {
                     )
                 );
 
-            component.botaoVisualizar(5);
+            component.botaoVisualizar('5');
 
             expect(
                 toastrMock.error
@@ -966,7 +966,7 @@ describe('PerfilPermissaoComponent', () => {
 
             component.formulario
                 .get('idPermissao')
-                ?.setValue(10);
+                ?.setValue('10');
 
             component.salvar();
 
@@ -999,7 +999,7 @@ describe('PerfilPermissaoComponent', () => {
                     )
                 );
 
-            component.botaoExcluir(5);
+            component.botaoExcluir('5');
 
             expect(
                 toastrMock.error

@@ -30,11 +30,14 @@ export class CadastroService {
   }
 
   detalhar(id: number){
-    return this.service.detalhar("pessoa", id)
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      throw new Error('Identificador de pessoa inválido.')
+    }
+    return this.service.detalhar("pessoa", String(id))
   }
 
   buscaDadosEndereco(cep: number){
-    return this.service.detalhar("endereco/buscar", cep)
+    return this.service.detalhar("endereco/buscar", String(cep))
   }
   
 }

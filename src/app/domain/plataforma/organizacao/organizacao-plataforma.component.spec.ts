@@ -28,7 +28,7 @@ describe('OrganizacaoPlataformaComponent', () => {
     let autorizacao: jasmine.SpyObj<AutorizacaoService>;
 
     const tenant: TenantResumo = {
-        id: 7,
+        id: '7',
         subdominio: 'cliente-a',
         estadoCicloVida: 'ATIVO',
         acessoHabilitado: true
@@ -64,6 +64,7 @@ describe('OrganizacaoPlataformaComponent', () => {
         expect(tela.textContent).not.toContain('Novo cliente');
 
         autorizacao.possuiPermissao.and.callFake(chave => chave === ChavePermissao.PlataformaTenantProvisionar);
+        fixture.changeDetectorRef.markForCheck();
         fixture.detectChanges();
 
         const botao = tela.querySelector<HTMLButtonElement>('app-grid button');
@@ -72,13 +73,13 @@ describe('OrganizacaoPlataformaComponent', () => {
         fixture.detectChanges();
 
         expect(tela.querySelector('app-grid')).toBeNull();
-        expect(tela.querySelector('#subdominio-novo-cliente')).not.toBeNull();
+        expect(tela.querySelector('form input[matInput]')).not.toBeNull();
     });
 
     it('deve recarregar a primeira pagina apos cadastrar o cliente', () => {
         autorizacao.possuiPermissao.and.returnValue(true);
-        service.cadastrarTenant.and.returnValue(of({estado: 'CRIADO', tenantId: 8}));
-        const novo: TenantResumo = {id: 8, subdominio: 'cliente-b', estadoCicloVida: 'EM_PROVISIONAMENTO', acessoHabilitado: false};
+        service.cadastrarTenant.and.returnValue(of({estado: 'CRIADO', tenantId: '8'}));
+        const novo: TenantResumo = {id: '8', subdominio: 'cliente-b', estadoCicloVida: 'EM_PROVISIONAMENTO', acessoHabilitado: false};
         service.listarTenants.and.returnValue(of({content: [novo], totalElements: 1}));
         service.listarTenants.calls.reset();
         component.filtroTenants = 'cliente-a';
@@ -128,7 +129,7 @@ describe('OrganizacaoPlataformaComponent', () => {
     it('deve ignorar a resposta de uma consulta anterior', () => {
         const anterior = new Subject<Pagina<TenantResumo>>();
         const atual = new Subject<Pagina<TenantResumo>>();
-        const clienteMaisRecente = {...tenant, id: 8, subdominio: 'cliente-b'};
+        const clienteMaisRecente = {...tenant, id: '8', subdominio: 'cliente-b'};
         service.listarTenants.and.returnValues(anterior, atual);
 
         component.filtroTenants = 'cliente-a';

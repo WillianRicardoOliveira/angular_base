@@ -13,7 +13,11 @@ import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import {
     catchError,
+    EMPTY,
+    filter,
     finalize,
+    map,
+    of,
     Observable,
     shareReplay,
     switchMap,
@@ -33,6 +37,7 @@ export class AutenticacaoInterceptor implements HttpInterceptor {
     private refreshEmAndamento$:
         Observable<TokenJwt> | null = null;
 
+    private sessaoRefresh: number | null = null;
     private sessaoEncerrada = false;
 
     constructor(
@@ -46,70 +51,146 @@ export class AutenticacaoInterceptor implements HttpInterceptor {
         private injector: Injector
     ) {}
 
+    private readonly api = environment.api.replace(/\/+$/, '');
+
+    private get pagina(): Pick<Document, 'URL' | 'baseURI'> {
+        return document;
+    }
+
+    private destinoSeguro(url: string): boolean {
+        try {
+            const pagina = new URL(this.pagina.URL);
+            const api = new URL(this.api, pagina);
+            const destino = new URL(url, this.pagina.baseURI);
+            const caminho = api.pathname.replace(/\/+$/, '');
+            return pagina.protocol === 'https:' && api.protocol === 'https:' &&
+                destino.origin === api.origin && destino.protocol === 'https:' &&
+                !destino.username && !destino.password &&
+                (destino.pathname === caminho || destino.pathname.startsWith(caminho + '/'));
+        } catch {
+            return false;
+        }
+    }
+
     intercept(
         request: HttpRequest<unknown>,
         next: HttpHandler
     ): Observable<HttpEvent<unknown>> {
-        if (!this.ehRequisicaoProtegida(request)) {
+        const api = this.api;
+        if (request.url !== api && !request.url.startsWith(api + '/')) {
+            return next.handle(request);
+        }
+        if (!this.destinoSeguro(request.urlWithParams)) {
+            return throwError(() => new Error('Destino HTTPS da API inválido.'));
+        }
+        request = request.clone({setHeaders: {'X-ERP-Contrato': '2'}});
+        if (!this.ehRequisicaoProtegida(request, api)) {
             return next.handle(request);
         }
 
-        const requestPreparada =
-            this.adicionarTokenSeDisponivel(request);
+        const usuario = this.usuarioAutenticadoService;
+        const sessao = usuario.retornarGeracaoSessao();
+        const organizacao = usuario.retornarOrigem() === 'TENANT'
+            ? this.injector.get(ContextoOrganizacaoService) : null;
+        const geracao = organizacao?.retornarGeracaoContexto();
+        const atual = () => usuario.sessaoAtual(sessao) &&
+            (!organizacao || organizacao.contextoAtual(geracao));
+        const leitura = request.method === 'GET' || request.method === 'HEAD';
 
-        return next.handle(requestPreparada).pipe(
+        if (!atual()) {
+            this.toastr.warning('A sessão ou a organização mudou. Recarregue a página.');
+            return EMPTY;
+        }
+
+        const semOrganizacao = request.headers.has('X-Organizacao-Id')
+            ? request.clone({headers: request.headers.delete('X-Organizacao-Id')})
+            : request;
+        const preparada = this.adicionarTokenSeDisponivel(semOrganizacao);
+        if (!atual()) {
+            return EMPTY;
+        }
+
+        return next.handle(preparada).pipe(
+            filter(atual),
             catchError((erro: unknown) => {
+                if (!atual()) {
+                    return EMPTY;
+                }
                 if (this.ehErroAcessoNegado(erro)) {
                     this.notificarAcessoNegado();
-
-                    return throwError(() => erro);
                 }
-
+                if (!leitura && erro instanceof HttpErrorResponse &&
+                    (erro.status === 0 || erro.status === 401 || erro.status === 408 ||
+                     (erro.status >= 200 && erro.status < 300) || erro.status >= 500)) {
+                    this.toastr.warning(
+                        'Gravação sem confirmação. Confira o resultado antes de tentar novamente.'
+                    );
+                }
                 if (!this.ehErroNaoAutenticado(erro)) {
                     return throwError(() => erro);
                 }
-
-                if (
-                    !this.tokenService
-                        .possuiRefreshToken()
-                ) {
+                if (!this.tokenService.possuiRefreshToken()) {
                     this.encerrarSessaoLocal();
-
                     return throwError(() => erro);
                 }
 
-                return this.renovarERepetir(
-                    request,
-                    next
+                // Um 401 tardio pode pertencer ao token anterior da mesma sessão.
+                const token = this.tokenService.retornarToken();
+                const renovacao = token && preparada.headers.get('Authorization') !== `Bearer ${token}`
+                    ? of(token)
+                    : this.obterRefreshCompartilhado(sessao).pipe(
+                        map(tokens => tokens.token)
+                    );
+
+                return renovacao.pipe(
+                    catchError(falha => {
+                        if (!atual()) {
+                            return EMPTY;
+                        }
+                        this.encerrarSessaoLocal();
+                        return throwError(() => falha);
+                    }),
+                    filter(atual),
+                    switchMap(novoToken => {
+                        if (!leitura) {
+                            return throwError(() => erro);
+                        }
+                        // Somente o bearer muda. Nunca reconstruir a organização no reenvio.
+                        if (!this.destinoSeguro(preparada.urlWithParams)) {
+                            return throwError(() => new Error('Destino HTTPS da API inválido.'));
+                        }
+                        const repetida = this.adicionarToken(preparada, novoToken);
+                        return next.handle(repetida).pipe(
+                            filter(atual),
+                            catchError(falha => {
+                                if (!atual()) {
+                                    return EMPTY;
+                                }
+                                if (this.ehErroNaoAutenticado(falha) &&
+                                    novoToken === this.tokenService.retornarToken()) {
+                                    this.encerrarSessaoLocal();
+                                } else if (this.ehErroAcessoNegado(falha)) {
+                                    this.notificarAcessoNegado();
+                                }
+                                return throwError(() => falha);
+                            })
+                        );
+                    })
                 );
             })
         );
     }
 
-    private ehRequisicaoProtegida(
-        request: HttpRequest<unknown>
-    ): boolean {
-        const api =
-            environment.api.replace(
-                /\/+$/,
-                ''
-            );
-
-        const pertenceApi =
-            request.url === api ||
-            request.url.startsWith(
-                `${api}/`
-            );
-
-        if (!pertenceApi) {
-            return false;
-        }
-
+    private ehRequisicaoProtegida(request: HttpRequest<unknown>, api: string): boolean {
         const urlSemParametros =
             request.url.split('?')[0];
 
         const rotasPublicas =
             new Set<string>([
+                `${api}/login/web`,
+                `${api}/login/web/sso`,
+                `${api}/login/web/refresh`,
+                `${api}/login/web/logout`,
                 `${api}/login`,
                 `${api}/login/refresh`,
                 `${api}/login/logout`,
@@ -183,11 +264,7 @@ export class AutenticacaoInterceptor implements HttpInterceptor {
     private deveAdicionarContextoOrganizacao(
         request: HttpRequest<unknown>
     ): boolean {
-        const api =
-            environment.api.replace(
-                /\/+$/,
-                ''
-            );
+        const api = this.api;
 
         const urlSemParametros =
             request.url.split('?')[0];
@@ -222,57 +299,20 @@ export class AutenticacaoInterceptor implements HttpInterceptor {
         );
     }
 
-    private renovarERepetir(
-        request: HttpRequest<unknown>,
-        next: HttpHandler
-    ): Observable<HttpEvent<unknown>> {
-        return this.obterRefreshCompartilhado().pipe(
-            catchError((erro: unknown) => {
-                this.encerrarSessaoLocal();
-                return throwError(() => erro);
-            }),
-            switchMap((tokens) => {
-                const requestComToken = this.adicionarToken(request, tokens.token);
-                const requestRenovada = this.adicionarContextoOrganizacaoSeDisponivel(requestComToken);
-
-                return next.handle(requestRenovada).pipe(
-                    catchError((erro: unknown) => {
-                        if (this.ehErroNaoAutenticado(erro)) {
-                            this.encerrarSessaoLocal();
-                        } else if (this.ehErroAcessoNegado(erro)) {
-                            this.notificarAcessoNegado();
-                        }
-
-                        return throwError(() => erro);
-                    })
-                );
-            })
-        );
-    }
-
-    private obterRefreshCompartilhado():
-        Observable<TokenJwt> {
-        if (!this.refreshEmAndamento$) {
-            const autenticacaoService =
-                this.injector.get(
-                    AutenticacaoService
-                );
-
-            this.refreshEmAndamento$ =
-                autenticacaoService
-                    .renovarToken()
-                    .pipe(
-                        finalize(() => {
-                            this.refreshEmAndamento$ =
-                                null;
-                        }),
-                        shareReplay({
-                            bufferSize: 1,
-                            refCount: false
-                        })
-                    );
+    private obterRefreshCompartilhado(sessao: number): Observable<TokenJwt> {
+        if (!this.refreshEmAndamento$ || this.sessaoRefresh !== sessao) {
+            const refresh = this.injector.get(AutenticacaoService).renovarToken().pipe(
+                finalize(() => {
+                    if (this.refreshEmAndamento$ === refresh) {
+                        this.refreshEmAndamento$ = null;
+                        this.sessaoRefresh = null;
+                    }
+                }),
+                shareReplay({bufferSize: 1, refCount: false})
+            );
+            this.sessaoRefresh = sessao;
+            this.refreshEmAndamento$ = refresh;
         }
-
         return this.refreshEmAndamento$;
     }
 
