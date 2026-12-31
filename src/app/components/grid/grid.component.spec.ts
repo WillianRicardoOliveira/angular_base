@@ -21,9 +21,9 @@ import {
     MatPaginatorIntl
 } from '@angular/material/paginator';
 
-import {
-    of
-} from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
+import { OrganizacaoDisponivel } from '@/core/organizacao/models/organizacao-disponivel.model';
+import { ContextoOrganizacaoService } from '@/core/organizacao/services/contexto-organizacao.service';
 
 import {
     AppSharedConfirmacaoComponent
@@ -565,13 +565,15 @@ describe('GridComponent', () => {
 @Component({
     standalone: false,
     template: `@if (visivel) {
-        <app-grid [lista]="[]" [coluna]="[]" [totalRegistros]="60"
+        <app-grid [lista]="lista" [coluna]="[]" [totalRegistros]="totalRegistros"
             [b_adicionar]="false" [paginacao]="paginacao"
             (p_paginacao)="alterar($event)"></app-grid>
     }`
 })
 class PaginacaoGridHost {
     visivel = true;
+    lista: { nome: string }[] = [];
+    totalRegistros = 60;
     paginacao?: { pageIndex: number; pageSize: number };
 
     alterar(evento: { page: number; size: number }): void {
@@ -581,21 +583,71 @@ class PaginacaoGridHost {
     }
 }
 
-describe('GridComponent — paginação opcional com template real', () => {
+describe('GridComponent — paginação e pesquisa com template real', () => {
+    let contexto: BehaviorSubject<OrganizacaoDisponivel | null>;
     let fixture: ComponentFixture<PaginacaoGridHost>;
     const paginador = (): MatPaginator => fixture.debugElement.query(By.directive(MatPaginator)).componentInstance;
 
     beforeEach(async () => {
+        contexto = new BehaviorSubject<OrganizacaoDisponivel | null>({ id: '10', nome: 'Organização A' });
         await TestBed.configureTestingModule({
             declarations: [GridComponent, PaginacaoGridHost],
             imports: [CommonModule, FormsModule, NoopAnimationsModule, MatCardModule,
                 MatButtonModule, MatIconModule, MatTooltipModule, MatPaginatorModule],
-            providers: [{ provide: MatDialog, useValue: { open: jasmine.createSpy('open') } }]
+            providers: [
+                { provide: MatDialog, useValue: { open: jasmine.createSpy('open') } },
+                {
+                    provide: ContextoOrganizacaoService,
+                    useValue: { retornarOrganizacaoProntaObservable: () => contexto.asObservable() }
+                }
+            ]
         }).compileComponents();
         fixture = TestBed.createComponent(PaginacaoGridHost);
     });
 
     afterEach(() => fixture.destroy());
+
+    it('limpa a pesquisa na troca de organização sem recriar a grade nem reenviar o filtro anterior', async () => {
+        const atualizar = async () => {
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            await fixture.whenStable();
+        };
+        await atualizar();
+        const grade: GridComponent = fixture.debugElement.query(By.directive(GridComponent)).componentInstance;
+        const campo: HTMLInputElement = fixture.nativeElement.querySelector('input[type="search"]');
+        const pesquisa = spyOn(grade.pesquisa, 'emit');
+        const digitar = (texto: string) => {
+            campo.value = texto;
+            campo.dispatchEvent(new Event('input'));
+            campo.dispatchEvent(new KeyboardEvent('keyup'));
+        };
+
+        digitar('Perfil anterior');
+        expect(pesquisa).toHaveBeenCalledOnceWith('Perfil anterior');
+        pesquisa.calls.reset();
+
+        // Uma pesquisa sem resultados na mesma organização deve preservar o texto.
+        fixture.componentInstance.lista = [];
+        fixture.componentInstance.totalRegistros = 0;
+        await atualizar();
+        expect(campo.value).toBe('Perfil anterior');
+
+        contexto.next(null);
+        await atualizar();
+        expect(campo.value).toBe('');
+
+        contexto.next({ id: '20', nome: 'Organização B' });
+        fixture.componentInstance.lista = [{ nome: 'Perfil atual' }];
+        fixture.componentInstance.totalRegistros = 1;
+        await atualizar();
+        expect(fixture.debugElement.query(By.directive(GridComponent)).componentInstance).toBe(grade);
+        expect(campo.value).toBe('');
+        expect(pesquisa).not.toHaveBeenCalled();
+
+        digitar('Perfil atual');
+        expect(pesquisa).toHaveBeenCalledOnceWith('Perfil atual');
+    });
 
     it('preserva a paginação interna dos cadastros sem configuração', () => {
         fixture.detectChanges();

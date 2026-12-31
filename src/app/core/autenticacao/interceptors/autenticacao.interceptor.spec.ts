@@ -1071,6 +1071,68 @@ describe('AutenticacaoInterceptor', () => {
         });
     }
 
+    for (const troca of ['logout e novo login', 'troca de organização']) {
+        const trocaOrganizacao = troca === 'troca de organização';
+        for (const status of [200, 401]) {
+            it('deve descartar GET inicial tardio com HTTP ' + status + ' após ' + troca, () => {
+                const pendente = new Subject<HttpResponse<unknown>>();
+                const request = criarRequestProtegida('/perfil');
+                const retorno = jasmine.createSpy('retorno');
+                const fim = jasmine.createSpy('fim');
+                contextoOrganizacaoServiceMock.retornarIdOrganizacaoAtiva.and.returnValue('10');
+                httpHandlerMock.handle.and.returnValue(pendente);
+
+                interceptor.intercept(request, httpHandlerMock).subscribe({
+                    next: retorno, error: retorno, complete: fim
+                });
+                expect(fim).not.toHaveBeenCalled();
+                const anterior = obterRequestDaChamada(0).headers;
+                expect(anterior.get('Authorization')).toBe('Bearer access-token');
+                expect(anterior.get('X-Organizacao-Id')).toBe('10');
+
+                if (trocaOrganizacao) {
+                    contextoOrganizacaoServiceMock.retornarGeracaoContexto.and.returnValue(2);
+                    contextoOrganizacaoServiceMock.retornarIdOrganizacaoAtiva.and.returnValue('20');
+                } else {
+                    usuarioAutenticadoServiceMock.retornarGeracaoSessao.and.returnValue(2);
+                    tokenServiceMock.retornarToken.and.returnValue('');
+                    usuarioAutenticadoServiceMock.retornarGeracaoSessao.and.returnValue(3);
+                    tokenServiceMock.retornarToken.and.returnValue('token-nova-sessao');
+                }
+
+                if (status === 401) {
+                    pendente.error(criarErroHttp(status, request.url));
+                } else {
+                    pendente.next(new HttpResponse({status, body: {id: 'perfil-anterior'}}));
+                    pendente.complete();
+                }
+
+                expect(fim).toHaveBeenCalledTimes(1);
+                expect(retorno).not.toHaveBeenCalled();
+                expect(httpHandlerMock.handle).toHaveBeenCalledTimes(1);
+                expect(autenticacaoServiceMock.renovarToken).not.toHaveBeenCalled();
+                expect(usuarioAutenticadoServiceMock.logout).not.toHaveBeenCalled();
+                expect(contextoOrganizacaoServiceMock.limpar).not.toHaveBeenCalled();
+                expect(routerMock.navigate).not.toHaveBeenCalled();
+                expect(toastrMock.warning).not.toHaveBeenCalled();
+                expect(toastrMock.error).not.toHaveBeenCalled();
+
+                const atual = new HttpResponse({status: 200, body: {id: 'perfil-atual'}});
+                const receber = jasmine.createSpy('receber');
+                httpHandlerMock.handle.and.returnValue(of(atual));
+                interceptor.intercept(criarRequestProtegida('/perfil'), httpHandlerMock).subscribe(receber);
+
+                expect(httpHandlerMock.handle).toHaveBeenCalledTimes(2);
+                const novosHeaders = obterRequestDaChamada(1).headers;
+                expect(novosHeaders.get('X-Organizacao-Id')).toBe(trocaOrganizacao ? '20' : '10');
+                expect(novosHeaders.get('Authorization')).toBe(
+                    trocaOrganizacao ? 'Bearer access-token' : 'Bearer token-nova-sessao'
+                );
+                expect(receber).toHaveBeenCalledOnceWith(atual);
+            });
+        }
+    }
+
     for (const falha of [false, true]) {
         it('deve descartar retorno tardio da repetição, falha=' + falha, () => {
             const resposta = new Subject<HttpResponse<unknown>>();

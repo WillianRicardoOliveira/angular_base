@@ -1,10 +1,15 @@
 import {
+    ChangeDetectorRef,
     Component,
     EventEmitter,
     Input,
     OnInit,
     Output
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { skip } from 'rxjs';
+
+import { ContextoOrganizacaoService } from '@/core/organizacao/services/contexto-organizacao.service';
 
 import {
     MatPaginatorIntl,
@@ -172,8 +177,20 @@ export class GridComponent
             MatPaginatorIntl,
 
         private readonly dialog:
-            MatDialog
-    ) {}
+            MatDialog,
+
+        contextoOrganizacao: ContextoOrganizacaoService,
+        changeDetector: ChangeDetectorRef
+    ) {
+        contextoOrganizacao.retornarOrganizacaoProntaObservable()
+            .pipe(skip(1), takeUntilDestroyed())
+            .subscribe(() => {
+                if (this.filtro) {
+                    this.filtro = '';
+                    changeDetector.markForCheck();
+                }
+            });
+    }
 
     ngOnInit(): void {
         this.intl.itemsPerPageLabel =
